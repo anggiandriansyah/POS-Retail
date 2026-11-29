@@ -40,7 +40,13 @@ function VerifyAccountContent() {
         fetch('/api/payment/send-confirmation', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token, orderId: token }),
+          body: JSON.stringify({
+            token,
+            orderId: token,
+            email: res.registration.email,
+            ownerName: res.registration.full_name,
+            storeName: res.registration.store_name,
+          }),
         }).catch((err) => console.warn('Send confirmation email warning:', err));
       } else {
         setErrorMessage('Tautan verifikasi tidak valid atau masa berlaku telah kedaluwarsa.');
