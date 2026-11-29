@@ -5,7 +5,19 @@ import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import type { Profile, Shift } from '../types/pos';
 import { AuthContext, type AuthContextValue } from './useAuth';
-import { registerLocalSession, clearActiveSession, getActiveSession, getLocalDeviceId, setupInactivityTracker, ERROR_CONCURRENT_LOGIN, ERROR_SESSION_EXPIRED } from '../utils/session';
+import {
+  registerLocalSession,
+  clearActiveSession,
+  getActiveSession,
+  getLocalDeviceId,
+  setupInactivityTracker,
+  claimRemoteDeviceSession,
+  releaseRemoteDeviceSession,
+  heartbeatRemoteDeviceSession,
+  ERROR_CONCURRENT_LOGIN,
+  ERROR_SESSION_EXPIRED,
+  HEARTBEAT_INTERVAL_MS,
+} from '../utils/session';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -120,6 +132,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      // Single-Device Policy (Sprint 8 Epik 4): Validasi sesi perangkat tunggal di Supabase
+      const claimResult = await claimRemoteDeviceSession(supabase, currentUser.id);
+      if (!claimResult.success) {
+        await supabase.auth.signOut();
+        clearActiveSession();
+        setSession(null);
+        setUser(null);
+        setProfile(null);
+        setActiveShift(null);
+        setAuthError(claimResult.message || ERROR_CONCURRENT_LOGIN);
+        return;
+      }
+
       setAuthError('');
       setSession(currentSession);
       setUser(currentUser);
@@ -166,9 +191,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session?.user) return;
 
     const cleanupTracker = setupInactivityTracker(async () => {
-      clearActiveSession();
       if (supabase) {
+        await releaseRemoteDeviceSession(supabase);
         await supabase.auth.signOut();
+      } else {
+        clearActiveSession();
       }
       setSession(null);
       setUser(null);
@@ -179,6 +206,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cleanupTracker();
+    };
+  }, [session?.user]);
+
+  // Periodic Heartbeat (Memperbarui status sesi aktif ke Supabase setiap 2 menit)
+  useEffect(() => {
+    if (!session?.user || !supabase) return;
+
+    const intervalId = setInterval(async () => {
+      const res = await heartbeatRemoteDeviceSession(supabase);
+      if (res.terminated) {
+        if (supabase) {
+          await supabase.auth.signOut();
+        }
+        setSession(null);
+        setUser(null);
+        setProfile(null);
+        setActiveShift(null);
+        setAuthError(res.message || ERROR_SESSION_EXPIRED);
+      }
+    }, HEARTBEAT_INTERVAL_MS);
+
+    return () => {
+      clearInterval(intervalId);
     };
   }, [session?.user]);
 
@@ -200,13 +250,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if ((cleanId === 'adminprod' || cleanId === 'adminprod@alphagen.id') && isDevHost) {
           throw new Error('Akun adminprod hanya dapat digunakan pada environment Production.');
         }
-      }
-
-      // Dual-Device Session Guard (Hotfix v1.5.1 / Sprint 8 Epik 4)
-      const existingSession = getActiveSession();
-      const currentDeviceId = getLocalDeviceId();
-      if (existingSession && existingSession.userId && existingSession.deviceId !== currentDeviceId && (existingSession.userId === cleanId || existingSession.userId === trimmed)) {
-        throw new Error(ERROR_CONCURRENT_LOGIN);
       }
 
       if (!supabase) throw new Error('Supabase belum dikonfigurasi.');
@@ -231,8 +274,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
       });
       if (error) throw error;
+
+      // Single-Device Policy (Sprint 8 Epik 4): Validasi sesi terpusat di Supabase
+      if (data.user?.id) {
+        const claimResult = await claimRemoteDeviceSession(supabase, data.user.id);
+        if (!claimResult.success) {
+          await supabase.auth.signOut();
+          clearActiveSession();
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+          setActiveShift(null);
+          const errMsg = claimResult.message || ERROR_CONCURRENT_LOGIN;
+          setAuthError(errMsg);
+          throw new Error(errMsg);
+        }
+      }
+
       await loadUserContext(data.session);
-      if (data.user?.id) registerLocalSession(data.user.id);
       return data;
     },
     [loadUserContext]
@@ -313,16 +372,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    clearActiveSession();
-    if (!supabase) {
-      setSession(null);
-      setUser(null);
-      setProfile(null);
-      setActiveShift(null);
-      return;
+    if (supabase) {
+      await releaseRemoteDeviceSession(supabase);
+      await supabase.auth.signOut();
+    } else {
+      clearActiveSession();
     }
     setAuthError('');
-    await supabase.auth.signOut();
     setSession(null);
     setUser(null);
     setProfile(null);
