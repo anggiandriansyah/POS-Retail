@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   X,
   Upload,
@@ -9,6 +9,8 @@ import {
   QrCode,
   Mail,
   ArrowRight,
+  CreditCard,
+  ShieldCheck,
 } from 'lucide-react';
 import type { PackageTier, SubscriptionRegistration } from '../utils/subscriptionStorage';
 import { saveLocalRegistration } from '../utils/subscriptionStorage';
@@ -23,30 +25,30 @@ interface RegistrationModalProps {
 
 const TIER_DETAILS: Record<
   PackageTier,
-  { name: string; priceText: string; amount: number; qrisSrc?: string; badge: string; color: string }
+  { name: string; priceText: string; amount: number; qrisSrc?: string; badge: string; variant: 'alpha' | 'beta' | 'gamma' }
 > = {
   gen_alpha: {
-    name: 'GEN ALPHA — Freemium Entry',
+    name: 'GEN ALPHA (Freemium Entry)',
     priceText: 'Rp 0 / Selamanya',
     amount: 0,
     badge: 'Gratis Selamanya',
-    color: '#059669',
+    variant: 'alpha',
   },
   gen_beta: {
-    name: 'GEN BETA — Growth Retail Store',
+    name: 'GEN BETA (Growth Retail Store)',
     priceText: 'Rp 20.000 / Bulan',
     amount: 20000,
     qrisSrc: '/qris-gen-beta-20k.jpg',
     badge: 'Paket Populer',
-    color: '#2563EB',
+    variant: 'beta',
   },
   gen_gamma: {
-    name: 'GEN GAMMA — Ultimate Enterprise Pro',
+    name: 'GEN GAMMA (Ultimate Enterprise Pro)',
     priceText: 'Rp 30.000 / Bulan',
     amount: 30000,
     qrisSrc: '/qris-gen-gamma-30k.jpg',
     badge: 'Rekomendasi Terbaik',
-    color: '#7C3AED',
+    variant: 'gamma',
   },
 };
 
@@ -68,6 +70,16 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
 
   const currentTierInfo = TIER_DETAILS[tier];
   const isFree = tier === 'gen_alpha';
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !submitting) {
+        onClose();
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, submitting]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -100,9 +112,105 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
       return;
     }
 
-    if (!isFree && !proofPreview) {
-      setErrorMsg(isEn ? 'Please attach a screenshot or receipt photo of your QRIS payment.' : 'Mohon lampirkan foto struk/screenshot bukti transfer pembayaran QRIS Anda.');
-      return;
+    if (!isFree) {
+      setSubmitting(true);
+      try {
+        const orderId = 'INV-' + Date.now();
+
+        // 1. Daftarkan akun Owner ke Supabase Auth agar akun bisa login
+        if (isSupabaseConfigured && supabase) {
+          try {
+            const { error: signUpErr } = await supabase.auth.signUp({
+              email: email.trim().toLowerCase(),
+              password: password,
+              options: {
+                data: {
+                  full_name: fullName.trim(),
+                  username: username.trim().toLowerCase(),
+                  store_name: storeName.trim(),
+                  role: 'owner',
+                },
+              },
+            });
+            if (signUpErr && !signUpErr.message.toLowerCase().includes('already registered')) {
+              console.warn('Supabase auth signUp warning:', signUpErr);
+            }
+          } catch (authErr) {
+            console.warn('Supabase auth error:', authErr);
+          }
+
+          // 2. Catat pendaftaran ke Supabase table subscription_registrations
+          try {
+            await supabase.from('subscription_registrations').insert({
+              full_name: fullName.trim(),
+              store_name: storeName.trim(),
+              email: email.trim().toLowerCase(),
+              phone: phone.trim(),
+              username: username.trim().toLowerCase(),
+              package_tier: tier,
+              amount: currentTierInfo.amount,
+              payment_method: 'midtrans_snap',
+              status: 'PENDING_APPROVAL',
+              verification_token: orderId,
+              is_verified: false,
+            });
+          } catch (dbErr) {
+            console.warn('Supabase insert registration warning:', dbErr);
+          }
+        }
+
+        const snapRes = await fetch('/api/payment/midtrans/snap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId,
+            grossAmount: currentTierInfo.amount,
+            customerName: fullName.trim(),
+            email: email.trim().toLowerCase(),
+            phone: phone.trim(),
+            finishUrl: window.location.origin + '/verify-account?token=' + orderId + '&status=success',
+            itemDetails: [
+              {
+                id: tier,
+                price: currentTierInfo.amount,
+                quantity: 1,
+                name: tier === 'gen_beta' ? 'Langganan Gen Beta' : 'Langganan Gen Gamma',
+              },
+            ],
+          }),
+        });
+
+        const snapData = await snapRes.json();
+        if (!snapRes.ok || !snapData.success || !snapData.redirectUrl) {
+          throw new Error(snapData.error || 'Gagal membuat sesi pembayaran.');
+        }
+
+        const newRegistration: SubscriptionRegistration = {
+          id: 'reg-' + Date.now(),
+          full_name: fullName.trim(),
+          store_name: storeName.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim(),
+          username: username.trim().toLowerCase(),
+          package_tier: tier,
+          amount: currentTierInfo.amount,
+          payment_method: 'midtrans_snap',
+          status: 'PENDING_APPROVAL',
+          verification_token: orderId,
+          is_verified: false,
+          created_at: new Date().toISOString(),
+        };
+        saveLocalRegistration(newRegistration);
+
+        // Arahkan otomatis ke layar pembayaran Midtrans Snap (QRIS Dinamis / Virtual Account)
+        window.location.href = snapData.redirectUrl;
+        return;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setErrorMsg(isEn ? `Failed to initiate payment: ${msg}` : `Gagal memulai pembayaran: ${msg}`);
+        setSubmitting(false);
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -162,55 +270,35 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 100,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(6px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        overflowY: 'auto',
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reg-modal-title"
+      onClick={() => {
+        if (!submitting) onClose();
       }}
     >
       <div
-        style={{
-          width: '100%',
-          maxWidth: '680px',
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          borderRadius: '16px',
-          padding: '28px',
-          boxShadow: 'var(--shadow-lg)',
-          position: 'relative',
-          color: 'var(--text)',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-        }}
+        className="modal-card modal-card-wide"
+        style={{ padding: '24px', color: 'var(--text)' }}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
+          disabled={submitting}
+          className="icon-btn"
           style={{
             position: 'absolute',
-            top: '20px',
-            right: '20px',
-            background: 'none',
-            border: 'none',
-            color: 'var(--muted)',
-            cursor: 'pointer',
-            padding: '6px',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            top: '14px',
+            right: '14px',
+            width: '44px',
+            height: '44px',
           }}
           aria-label={isEn ? 'Close dialog' : 'Tutup dialog'}
         >
-          <X size={20} />
+          <X size={20} aria-hidden="true" />
         </button>
 
         {successReg ? (
@@ -232,7 +320,7 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
               <CheckCircle2 size={36} />
             </div>
 
-            <h3 style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 8px', color: 'var(--text)' }}>
+            <h3 id="reg-modal-title" style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 8px', color: 'var(--text)' }}>
               {successReg.status === 'APPROVED'
                 ? (isEn ? 'Store Registration Successfully Activated!' : 'Pendaftaran Toko Berhasil Aktif!')
                 : (isEn ? 'Payment Proof & Registration Successfully Submitted!' : 'Bukti Pembayaran & Pendaftaran Berhasil Dikirim!')}
@@ -243,12 +331,12 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
                 isEn ? (
                   <>
                     Congratulations, <strong>{successReg.store_name}</strong> is registered on{' '}
-                    <strong style={{ color: currentTierInfo.color }}>{currentTierInfo.name}</strong>. Official confirmation email and activation button dispatched from:
+                    <strong className={`reg-tier-accent--${currentTierInfo.variant}`}>{currentTierInfo.name}</strong>. Official confirmation email and activation button dispatched from:
                   </>
                 ) : (
                   <>
                     Selamat, toko <strong>{successReg.store_name}</strong> telah terdaftar pada paket{' '}
-                    <strong style={{ color: currentTierInfo.color }}>{currentTierInfo.name}</strong>. Email notifikasi
+                    <strong className={`reg-tier-accent--${currentTierInfo.variant}`}>{currentTierInfo.name}</strong>. Email notifikasi
                     dan tautan verifikasi resmi telah dikirimkan dari:
                   </>
                 )
@@ -336,35 +424,23 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
                   fontSize: '14px',
                 }}
               >
-                <span>{isEn ? 'Cashier Login Page' : 'Halaman Login Kasir'}</span>
+                <span>{isEn ? 'Login Page' : 'Halaman Login'}</span>
               </a>
             </div>
           </div>
         ) : (
           /* REGISTRATION & CHECKOUT FORM */
           <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: '20px' }}>
-              <div
-                style={{
-                  display: 'inline-block',
-                  padding: '4px 12px',
-                  borderRadius: '999px',
-                  background: `${currentTierInfo.color}15`,
-                  color: currentTierInfo.color,
-                  border: `1px solid ${currentTierInfo.color}35`,
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  marginBottom: '8px',
-                }}
-              >
+            <div style={{ marginBottom: '20px', paddingRight: '44px' }}>
+              <div className={`reg-tier-pill reg-tier-pill--${currentTierInfo.variant}`}>
                 {isEn ? (tier === 'gen_alpha' ? 'Free Forever' : tier === 'gen_beta' ? 'Popular Tier' : 'Best Recommendation') : currentTierInfo.badge}
               </div>
-              <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 4px', color: 'var(--text)' }}>
-                {isEn ? `Store Registration — ${currentTierInfo.name}` : `Formulir Pendaftaran Toko — ${currentTierInfo.name}`}
+              <h2 id="reg-modal-title" style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 4px', color: 'var(--text)' }}>
+                {isEn ? `Store Registration: ${currentTierInfo.name}` : `Formulir Pendaftaran Toko: ${currentTierInfo.name}`}
               </h2>
               <p style={{ color: 'var(--muted)', fontSize: '13px', margin: 0 }}>
                 {isEn ? 'Plan Fee: ' : 'Biaya Paket: '}
-                <strong style={{ color: currentTierInfo.color }}>
+                <strong className={`reg-tier-accent--${currentTierInfo.variant}`}>
                   {isEn ? (tier === 'gen_alpha' ? 'IDR 0 / Forever' : tier === 'gen_beta' ? 'IDR 20,000 / Month' : 'IDR 30,000 / Month') : currentTierInfo.priceText}
                 </strong>
               </p>
@@ -394,7 +470,7 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
                 gap: '14px',
                 marginBottom: '20px',
               }}
@@ -406,7 +482,7 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
                 <input
                   type="text"
                   required
-                  placeholder={isEn ? 'e.g. Anggi Andriansyah' : 'Contoh: Anggi Andriansyah'}
+                  placeholder={isEn ? 'e.g. Budi Santoso' : 'Contoh: Budi Santoso'}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   style={{
@@ -493,12 +569,12 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
 
               <div>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px', color: 'var(--text)' }}>
-                  {isEn ? 'POS Login Username' : 'Username Login Kasir'}
+                  {isEn ? 'Login Username' : 'Username Login'}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder={isEn ? 'e.g. anggistore' : 'Contoh: anggitoko'}
+                  placeholder={isEn ? 'e.g. retailstore' : 'Contoh: retailjaya'}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   style={{
@@ -538,142 +614,49 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
               </div>
             </div>
 
-            {/* QRIS PAYMENT SECTION (For Gen Beta & Gen Gamma) */}
-            {!isFree && currentTierInfo.qrisSrc && (
-              <div
-                style={{
-                  background: 'var(--bg)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '14px',
-                  padding: '20px',
-                  marginBottom: '20px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-                  <QrCode size={18} style={{ color: currentTierInfo.color }} />
+            {/* AUTOMATED PAYMENT SECTION (For Gen Beta & Gen Gamma) */}
+            {!isFree && (
+              <div className="reg-modal-flat-section">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                  <CreditCard size={18} className={`reg-tier-accent--${currentTierInfo.variant}`} aria-hidden="true" />
                   <span style={{ fontSize: '14.5px', fontWeight: 800, color: 'var(--text)' }}>
-                    {isEn ? 'Official QRIS Payment: ' : 'Pembayaran QRIS Resmi: '}
-                    {isEn ? (tier === 'gen_beta' ? 'IDR 20,000 / Month' : 'IDR 30,000 / Month') : currentTierInfo.priceText}
+                    {isEn ? 'Instant Online Payment: ' : 'Pembayaran Otomatis Online: '}
+                    {currentTierInfo.priceText}
                   </span>
                 </div>
 
                 <div
                   style={{
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '12px',
+                    padding: '16px',
                     display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    gap: '20px',
+                    flexDirection: 'column',
+                    gap: '12px',
                   }}
                 >
-                  {/* QRIS Image Container */}
-                  <div
-                    style={{
-                      background: '#FFFFFF',
-                      padding: '12px',
-                      borderRadius: '12px',
-                      border: '1px solid var(--border)',
-                      boxShadow: 'var(--shadow-sm)',
-                      maxWidth: '200px',
-                      textAlign: 'center',
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={currentTierInfo.qrisSrc}
-                      alt={`QRIS ${currentTierInfo.name}`}
-                      style={{
-                        width: '100%',
-                        height: 'auto',
-                        display: 'block',
-                        borderRadius: '6px',
-                      }}
-                    />
-                    <div style={{ fontSize: '10px', color: '#0F172A', fontWeight: 800, marginTop: '6px' }}>
-                      NMID: ID1026649384090
-                    </div>
+                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
+                    {isEn
+                      ? 'Pay instantly with Dynamic QRIS (GoPay, ShopeePay, DANA) or Bank Virtual Account (BCA, Mandiri, BRI, BNI). Store license activates in real-time right after payment without manual verification.'
+                      : 'Bayar instan via QRIS Dinamis (GoPay, ShopeePay, DANA) atau Virtual Account (BCA, Mandiri, BRI, BNI). Lisensi toko langsung aktif otomatis detik itu juga tanpa perlu antre verifikasi manual.'}
+                  </p>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', fontWeight: 700, border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                      QRIS Dinamis
+                    </span>
+                    <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', fontWeight: 700, border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+                      Virtual Account Bank
+                    </span>
+                    <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '6px', background: 'rgba(168, 85, 247, 0.1)', color: '#a855f7', fontWeight: 700, border: '1px solid rgba(168, 85, 247, 0.2)' }}>
+                      Faktur Resmi PDF
+                    </span>
                   </div>
 
-                  {/* QRIS Instruction & File Upload */}
-                  <div style={{ flex: 1, minWidth: '240px' }}>
-                    <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 14px', lineHeight: 1.55 }}>
-                      {isEn
-                        ? 'Open your mobile banking or e-wallet (BCA, Mandiri, BRI, GoPay, OVO, ShopeePay). Scan the official QRIS on the left and pay the exact amount.'
-                        : 'Silakan buka mobile banking atau e-wallet (BCA, Mandiri, BRI, GoPay, OVO, ShopeePay). Scan QRIS di samping dan selesaikan pembayaran sesuai tagihan.'}
-                    </p>
-
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        color: 'var(--text)',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      {isEn ? 'Upload Proof of QRIS Payment (Screenshot / Receipt Image):' : 'Unggah Bukti Transfer QRIS (Screenshot / Foto Struk):'}
-                    </label>
-
-                    <div
-                      style={{
-                        border: '2px dashed var(--border-strong)',
-                        borderRadius: '10px',
-                        padding: '16px',
-                        textAlign: 'center',
-                        cursor: 'pointer',
-                        background: 'var(--surface)',
-                      }}
-                    >
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileChange}
-                        id="proofUploadInput"
-                        style={{ display: 'none' }}
-                      />
-                      <label
-                        htmlFor="proofUploadInput"
-                        style={{
-                          cursor: 'pointer',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: '6px',
-                        }}
-                      >
-                        <Upload size={22} style={{ color: currentTierInfo.color }} />
-                        <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--primary)' }}>
-                          {isEn ? 'Click to select receipt / screenshot' : 'Klik untuk pilih foto struk / screenshot'}
-                        </span>
-                        <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                          {isEn ? 'JPG/PNG/WebP, max 5 MB' : 'Format JPG/PNG/WebP, maksimal 5 MB'}
-                        </span>
-                      </label>
-                    </div>
-
-                    {proofPreview && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                          marginTop: '10px',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          background: 'var(--primary-soft)',
-                          border: '1px solid var(--primary-border)',
-                        }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={proofPreview}
-                          alt="Preview bukti bayar"
-                          style={{ width: '42px', height: '42px', objectFit: 'cover', borderRadius: '4px' }}
-                        />
-                        <span style={{ fontSize: '12px', color: 'var(--primary-text)', fontWeight: 600 }}>
-                          {isEn ? 'Proof of payment attached' : 'Bukti pembayaran terlampir'}
-                        </span>
-                      </div>
-                    )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--muted)' }}>
+                    <ShieldCheck size={14} style={{ color: '#10b981' }} />
+                    <span>{isEn ? 'Official & secure transaction licensed by Bank Indonesia.' : 'Diproses resmi & aman terverifikasi Bank Indonesia.'}</span>
                   </div>
                 </div>
               </div>
@@ -693,10 +676,13 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
                   lineHeight: 1.5,
                 }}
               >
-                🎉 <strong>{isEn ? 'Free Plan Forever:' : 'Paket Gratis Selamanya:'}</strong>{' '}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', verticalAlign: 'middle' }}>
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  <strong>{isEn ? 'Free Plan Forever:' : 'Paket Gratis Selamanya:'}</strong>
+                </span>{' '}
                 {isEn
                   ? 'No charges apply. Upon registering, your store account activates immediately.'
-                  : 'Anda tidak dikenakan biaya apa pun. Setelah mendaftar, akun toko Anda langsung aktif secara instan dan dapat langsung melayani transaksi kasir.'}
+                  : 'Anda tidak dikenakan biaya apa pun. Setelah mendaftar, akun toko Anda langsung aktif secara instan dan dapat langsung digunakan.'}
               </div>
             )}
 
@@ -737,8 +723,8 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
                   <>
                     <span>
                       {isEn
-                        ? (isFree ? 'Register Store Now (Free)' : 'Submit Proof & Complete')
-                        : (isFree ? 'Daftarkan Toko Sekarang (Gratis)' : 'Kirim Bukti & Selesaikan Pembayaran')}
+                        ? (isFree ? 'Register Store Now (Free)' : `Pay Now (${currentTierInfo.priceText})`)
+                        : (isFree ? 'Daftarkan Toko Sekarang (Gratis)' : `Bayar Sekarang (${currentTierInfo.priceText})`)}
                     </span>
                     <ArrowRight size={16} />
                   </>

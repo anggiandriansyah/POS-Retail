@@ -59,6 +59,10 @@ export interface Profile {
   owner_id?: string | null;
   created_by?: string | null;
   is_active?: boolean;
+  active_device_id?: string | null;
+  active_device_name?: string | null;
+  active_session_token?: string | null;
+  last_heartbeat_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }
