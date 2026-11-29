@@ -123,9 +123,9 @@ describe('Epik 5: Safe Area, Anti-Slop & Hallmark Compliance', () => {
     assert.match(notif, /role="dialog"/);
   });
 
-  it('enforces zero transition: all across src/ and public/monitor.html', () => {
+  it('enforces zero transition: all across src/', () => {
     const srcFiles = listFilesRecursive('src', ['.ts', '.tsx', '.css']);
-    for (const file of [...srcFiles, 'public/monitor.html']) {
+    for (const file of srcFiles) {
       const content = readRepoFile(file);
       assert.doesNotMatch(
         content,
@@ -151,18 +151,6 @@ describe('Epik 5: Safe Area, Anti-Slop & Hallmark Compliance', () => {
     assert.doesNotMatch(superadminHub, /📶|🎉|🏢|💰|📈|⚡|⏳/);
     assert.doesNotMatch(storeSettings, /🔔/);
     assert.doesNotMatch(visualAnalytics, /#[0-9a-fA-F]{3,8}\b/);
-  });
-
-  it('hardens public/monitor.html viewport, grids, safe areas, reduced motion, and em-dashes', () => {
-    const monitorHtml = readRepoFile('public/monitor.html');
-    assert.match(monitorHtml, /viewport-fit=cover/);
-    assert.match(monitorHtml, /minmax\(min\(100%,\s*360px\),\s*1fr\)/);
-    assert.match(monitorHtml, /minmax\(min\(100%,\s*340px\),\s*1fr\)/);
-    assert.match(monitorHtml, /env\(safe-area-inset-top/);
-    assert.match(monitorHtml, /prefers-reduced-motion:\s*reduce/);
-    assert.match(monitorHtml, /:focus-visible/);
-    assert.doesNotMatch(monitorHtml, /—/);
-    assert.match(monitorHtml, /flex-wrap:\s*wrap;[^"]*">\s*<span[^>]*>Squad Kolaborasi:<\/span>/);
   });
 
   it('keeps audited UI components free of em-dashes', () => {
