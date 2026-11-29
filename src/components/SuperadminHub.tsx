@@ -339,17 +339,6 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
             </button>
           )}
 
-          <a
-            href="/monitor.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-outline btn-sm"
-            title="Buka Live Command Center monitoring"
-          >
-            <ExternalLink size={14} />
-            <span>{s.monitorBtn}</span>
-          </a>
-
           <button
             type="button"
             onClick={onSignOut}

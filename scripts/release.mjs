@@ -36,14 +36,4 @@ if (fs.existsSync(formatPath)) {
   console.log(`✅ src/utils/format.ts APP_VERSION locked to ${targetVersion}`);
 }
 
-// 3. public/monitor.html
-const monitorPath = path.join(rootDir, 'public/monitor.html');
-if (fs.existsSync(monitorPath)) {
-  let monitorContent = fs.readFileSync(monitorPath, 'utf8');
-  // Update header version badge
-  monitorContent = monitorContent.replace(/Hotfix v1\.[0-9]+\.[0-9]+/g, `Hotfix v${targetVersion}`);
-  fs.writeFileSync(monitorPath, monitorContent, 'utf8');
-  console.log(`✅ public/monitor.html header synced to v${targetVersion}`);
-}
-
 console.log(`🎉 Single-Command Release Synchronization Complete for v${targetVersion}!`);
