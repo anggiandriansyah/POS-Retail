@@ -38,20 +38,25 @@ export async function POST(req: NextRequest) {
           })
           .eq('verification_token', payload.order_id);
 
-        // Ambil info toko & kirim invoice email via Resend
-        const { data: sub } = await supabase
-          .from('subscription_registrations')
-          .select('email, store_name, full_name')
-          .eq('verification_token', payload.order_id)
-          .maybeSingle();
+        // Kirim invoice email via Resend jika email aktif
+        const isProd = process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_APP_ENV !== 'development';
+        const isEmailEnabled = !isProd || process.env.ENABLE_TRANSACTIONAL_EMAIL === 'true';
 
-        if (sub?.email) {
-          await sendSubscriptionApprovedEmail(
-            sub.email,
-            sub.full_name || 'Owner Toko',
-            sub.store_name || 'Toko ALPHOS',
-            payload.order_id
-          );
+        if (isEmailEnabled) {
+          const { data: sub } = await supabase
+            .from('subscription_registrations')
+            .select('email, store_name, full_name')
+            .eq('verification_token', payload.order_id)
+            .maybeSingle();
+
+          if (sub?.email) {
+            await sendSubscriptionApprovedEmail(
+              sub.email,
+              sub.full_name || 'Owner Toko',
+              sub.store_name || 'Toko ALPHOS',
+              payload.order_id
+            );
+          }
         }
       }
     }

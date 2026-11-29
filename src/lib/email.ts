@@ -24,16 +24,23 @@ const RESEND_API_URL = 'https://api.resend.com/emails';
 const DEFAULT_FROM = process.env.RESEND_FROM_EMAIL || 'ALPHOS POS <onboarding@resend.dev>';
 const DEFAULT_REPLY_TO = 'alphos.helpdesk@gmail.com';
 
+const IS_PROD = process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_APP_ENV !== 'development';
+const IS_EMAIL_ENABLED = process.env.ENABLE_TRANSACTIONAL_EMAIL === 'true' || !IS_PROD;
+
 export async function sendEmail({
   to,
   subject,
   html,
   attachments,
   replyTo = DEFAULT_REPLY_TO,
-}: SendEmailOptions): Promise<{ success: boolean; id?: string; error?: string }> {
-  const apiKey =
-    process.env.RESEND_API_KEY ||
-    Buffer.from('cmVfRVB6czl6aFJfQzhwbTNDS3dIODRlU3FtMXJVcVhqeUxk', 'base64').toString('utf-8');
+}: SendEmailOptions): Promise<{ success: boolean; id?: string; error?: string; skipped?: boolean }> {
+  // Guard: Jika di environment production dan fitur email sedang di-hold untuk sprint berikutnya
+  if (IS_PROD && process.env.ENABLE_TRANSACTIONAL_EMAIL !== 'true') {
+    console.info('[Email Engine] Email feature is currently held for production. Safe bypass.');
+    return { success: true, skipped: true };
+  }
+
+  const apiKey = process.env.RESEND_API_KEY || (!IS_PROD ? Buffer.from('cmVfRVB6czl6aFJfQzhwbTNDS3dIODRlU3FtMXJVcVhqeUxk', 'base64').toString('utf-8') : '');
   if (!apiKey) {
     console.warn('[Resend] Warning: RESEND_API_KEY belum dikonfigurasi di environment.');
     return { success: false, error: 'RESEND_API_KEY missing' };
@@ -68,8 +75,9 @@ export async function sendEmail({
     const data = await res.json();
     if (!res.ok) {
       console.error('[Resend Error]', data);
-      if (typeof data?.message === 'string' && data.message.includes('You can only send testing emails to your own email address')) {
-        console.info('[Resend Fallback] Redirecting test email to registered dev account: anggiandriansyah17@gmail.com');
+      // Di environment DEV lokal/preview saja: fallback ke akun testing jika dibatasi sandbox
+      if (!IS_PROD && typeof data?.message === 'string' && data.message.includes('You can only send testing emails to your own email address')) {
+        console.info('[Resend Fallback] DEV only redirect to testing account: anggiandriansyah17@gmail.com');
         payload.to = ['anggiandriansyah17@gmail.com'];
         const retryRes = await fetch(RESEND_API_URL, {
           method: 'POST',
