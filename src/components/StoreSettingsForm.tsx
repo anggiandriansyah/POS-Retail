@@ -27,6 +27,38 @@ interface SupabaseErrorLike {
   status?: unknown;
 }
 
+const MAX_RECEIPT_LOGO_MB = 2;
+const MAX_RECEIPT_LOGO_BYTES = MAX_RECEIPT_LOGO_MB * 1024 * 1024;
+const IDEAL_LOGO_MAX_WIDTH = 384;
+const IDEAL_LOGO_MAX_HEIGHT = 120;
+
+function resizeReceiptLogo(dataUrl: string): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.onload = () => {
+      const scale = Math.min(
+        IDEAL_LOGO_MAX_WIDTH / img.width,
+        IDEAL_LOGO_MAX_HEIGHT / img.height,
+        1
+      );
+      const targetWidth = Math.max(1, Math.round(img.width * scale));
+      const targetHeight = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 function isMissingStoreSettingsTableError(err: unknown): boolean {
   if (typeof err !== 'object' || err === null) return false;
   const typed = err as SupabaseErrorLike;
@@ -157,18 +189,27 @@ export default function StoreSettingsForm() {
       return;
     }
 
-    if (file.size > 512 * 1024) {
+    if (file.size > MAX_RECEIPT_LOGO_BYTES) {
       setFeedback({
         type: 'error',
-        text: lang === 'en' ? 'Maximum receipt logo size is 512 KB.' : 'Ukuran logo struk maksimal 512 KB.',
+        text:
+          lang === 'en'
+            ? `Maximum receipt logo file size is ${MAX_RECEIPT_LOGO_MB} MB.`
+            : `Ukuran file logo struk maksimal ${MAX_RECEIPT_LOGO_MB} MB.`,
       });
       return;
     }
 
     setFeedback(null);
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      setReceiptLogoUrl(typeof ev.target?.result === 'string' ? ev.target.result : null);
+    reader.onload = async (ev) => {
+      const rawDataUrl = typeof ev.target?.result === 'string' ? ev.target.result : null;
+      if (!rawDataUrl) {
+        setReceiptLogoUrl(null);
+        return;
+      }
+      const optimized = await resizeReceiptLogo(rawDataUrl);
+      setReceiptLogoUrl(optimized);
     };
     reader.readAsDataURL(file);
   }
@@ -379,8 +420,8 @@ export default function StoreSettingsForm() {
                           ? 'Upgrade to Gen Beta or Gen Gamma to replace the default ALPHOS thermal logo with your own store logo.'
                           : 'Fitur ganti logo struk dinonaktifkan pada paket Gen Alpha (Gratis). Upgrade ke Gen Beta atau Gen Gamma untuk memasang logo toko Anda.'
                         : lang === 'en'
-                          ? 'Upload your store logo (PNG/JPG, max 512 KB) to display at the top of thermal & digital receipts.'
-                          : 'Unggah logo toko Anda (PNG/JPG, maks. 512 KB) untuk tampil di bagian atas struk thermal & digital.'}
+                          ? `Format: PNG/JPG/WebP • Max file size: ${MAX_RECEIPT_LOGO_MB} MB • Ideal dimensions: ${IDEAL_LOGO_MAX_WIDTH} × ${IDEAL_LOGO_MAX_HEIGHT} px (auto-optimized for 58mm/80mm thermal paper).`
+                          : `Format: PNG/JPG/WebP • Maks. ukuran file: ${MAX_RECEIPT_LOGO_MB} MB • Ukuran ideal: ${IDEAL_LOGO_MAX_WIDTH} × ${IDEAL_LOGO_MAX_HEIGHT} px (otomatis disesuaikan untuk struk 58mm/80mm).`}
                     </p>
                   </div>
 
