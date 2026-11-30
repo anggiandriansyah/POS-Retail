@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     const recipientName = ownerName || 'Owner Toko';
     const store = storeName || 'Toko ALPHOS';
 
-    console.log(`[Send Confirmation] Dispathing email to ${recipientEmail} for store ${store}...`);
+    console.log(`[Send Confirmation] Dispatching email to ${recipientEmail} for store ${store}...`);
 
     const emailResult = await sendSubscriptionApprovedEmail(
       recipientEmail,

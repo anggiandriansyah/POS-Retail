@@ -3,10 +3,8 @@
 import { useEffect, useState } from 'react';
 import {
   X,
-  Upload,
   CheckCircle2,
   AlertCircle,
-  QrCode,
   Mail,
   ArrowRight,
   CreditCard,
@@ -63,7 +61,6 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
   const [phone, setPhone] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successReg, setSuccessReg] = useState<SubscriptionRegistration | null>(null);
@@ -80,28 +77,6 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose, submitting]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      setErrorMsg(isEn ? 'File format must be an image (JPG, PNG, or WebP).' : 'Format berkas harus berupa gambar (JPG, PNG, atau WebP).');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg(isEn ? 'Maximum image size is 5 MB.' : 'Ukuran gambar maksimal 5 MB.');
-      return;
-    }
-
-    setErrorMsg('');
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      setProofPreview(ev.target?.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,7 +204,7 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
         package_tier: tier,
         amount: currentTierInfo.amount,
         payment_method: isFree ? 'free' : 'qris',
-        payment_proof_url: proofPreview,
+        payment_proof_url: null,
         status: isAutoApproved ? 'APPROVED' : 'PENDING_APPROVAL',
         verification_token: token,
         is_verified: isAutoApproved,
@@ -249,7 +224,7 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
             p_phone: newRegistration.phone,
             p_username: newRegistration.username,
             p_package_tier: newRegistration.package_tier,
-            p_payment_proof: proofPreview ? 'Uploaded' : null,
+            p_payment_proof: null,
           });
         } catch (supabaseErr) {
           console.warn('Supabase registration sync warning:', supabaseErr);

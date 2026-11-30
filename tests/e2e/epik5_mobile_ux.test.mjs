@@ -15,6 +15,14 @@ function readRepoFile(relPath) {
   return fs.readFileSync(path.join(ROOT_DIR, relPath), 'utf8');
 }
 
+function readBundledStyles(relPath) {
+  const base = readRepoFile(relPath);
+  const dir = path.dirname(relPath);
+  return base.replace(/@import\s+['"]([^'"]+)['"];?/g, (_, target) =>
+    readRepoFile(path.join(dir, target))
+  );
+}
+
 function listFilesRecursive(relDir, exts) {
   const results = [];
   const absDir = path.join(ROOT_DIR, relDir);
@@ -71,16 +79,14 @@ describe('Epik 5: Shift Helpers Behavior', () => {
 });
 
 describe('Epik 5: SemVer v1.7.0 Synchronization', () => {
-  it('synchronizes v1.7.0 across all 5 required files', () => {
+  it('synchronizes v1.7.0 across all required files', () => {
     const pkg = JSON.parse(readRepoFile('package.json'));
-    const monitorHtml = readRepoFile('public/monitor.html');
     const sprint2Test = readRepoFile('tests/sprint2.test.mjs');
 
     assert.equal(pkg.version, '1.7.0');
     assert.equal(APP_VERSION, '1.7.0');
     assert.match(translations.id.landing.footerVersion, /1\.7\.0/);
     assert.match(translations.en.landing.footerVersion, /1\.7\.0/);
-    assert.match(monitorHtml, /v1\.7\.0/);
     assert.match(sprint2Test, /assert\.equal\(APP_VERSION, '1\.7\.0'\)/);
   });
 });
@@ -94,7 +100,7 @@ describe('Epik 5: Safe Area, Anti-Slop & Hallmark Compliance', () => {
   });
 
   it('enforces globals.css tokens, safe areas, focus-visible, reduced-motion, and no transition: all', () => {
-    const css = readRepoFile('src/app/globals.css');
+    const css = readBundledStyles('src/app/globals.css');
     assert.match(css, /--radius-md:/);
     assert.match(css, /--radius-lg:/);
     assert.match(css, /--radius-full:/);

@@ -25,7 +25,6 @@ const DEFAULT_FROM = process.env.RESEND_FROM_EMAIL || 'ALPHOS POS <onboarding@re
 const DEFAULT_REPLY_TO = 'alphos.helpdesk@gmail.com';
 
 const IS_PROD = process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_APP_ENV !== 'development';
-const IS_EMAIL_ENABLED = process.env.ENABLE_TRANSACTIONAL_EMAIL === 'true' || !IS_PROD;
 
 export async function sendEmail({
   to,
@@ -34,13 +33,12 @@ export async function sendEmail({
   attachments,
   replyTo = DEFAULT_REPLY_TO,
 }: SendEmailOptions): Promise<{ success: boolean; id?: string; error?: string; skipped?: boolean }> {
-  // Guard: Jika di environment production dan fitur email sedang di-hold untuk sprint berikutnya
   if (IS_PROD && process.env.ENABLE_TRANSACTIONAL_EMAIL !== 'true') {
     console.info('[Email Engine] Email feature is currently held for production. Safe bypass.');
     return { success: true, skipped: true };
   }
 
-  const apiKey = process.env.RESEND_API_KEY || (!IS_PROD ? Buffer.from('cmVfRVB6czl6aFJfQzhwbTNDS3dIODRlU3FtMXJVcVhqeUxk', 'base64').toString('utf-8') : '');
+  const apiKey = process.env.RESEND_API_KEY || '';
   if (!apiKey) {
     console.warn('[Resend] Warning: RESEND_API_KEY belum dikonfigurasi di environment.');
     return { success: false, error: 'RESEND_API_KEY missing' };
@@ -75,10 +73,10 @@ export async function sendEmail({
     const data = await res.json();
     if (!res.ok) {
       console.error('[Resend Error]', data);
-      // Di environment DEV lokal/preview saja: fallback ke akun testing jika dibatasi sandbox
-      if (!IS_PROD && typeof data?.message === 'string' && data.message.includes('You can only send testing emails to your own email address')) {
-        console.info('[Resend Fallback] DEV only redirect to testing account: anggiandriansyah17@gmail.com');
-        payload.to = ['anggiandriansyah17@gmail.com'];
+      const testRecipient = process.env.RESEND_TEST_EMAIL;
+      if (!IS_PROD && testRecipient && typeof data?.message === 'string' && data.message.includes('You can only send testing emails to your own email address')) {
+        console.info('[Resend Fallback] DEV redirect to configured RESEND_TEST_EMAIL');
+        payload.to = [testRecipient];
         const retryRes = await fetch(RESEND_API_URL, {
           method: 'POST',
           headers: {
@@ -103,9 +101,7 @@ export async function sendEmail({
   }
 }
 
-// ============================================================================
-// TEMPLATE ENGINE: CLEAN, PROFESSIONAL & NON-SLOP HTML TEMPLATES
-// ============================================================================
+// HTML email templates
 
 function baseEmailTemplate(title: string, bodyContent: string): string {
   return `<!DOCTYPE html>

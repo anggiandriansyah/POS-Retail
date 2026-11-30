@@ -1,5 +1,3 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-
 export type PackageTier = 'gen_alpha' | 'gen_beta' | 'gen_gamma';
 export type RegistrationStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
 

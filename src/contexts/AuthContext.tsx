@@ -6,10 +6,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import type { Profile, Shift } from '../types/pos';
 import { AuthContext, type AuthContextValue } from './useAuth';
 import {
-  registerLocalSession,
   clearActiveSession,
-  getActiveSession,
-  getLocalDeviceId,
   setupInactivityTracker,
   claimRemoteDeviceSession,
   releaseRemoteDeviceSession,
