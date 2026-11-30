@@ -27,6 +27,10 @@ function normalizeStoreSettings(raw: Partial<StoreSettings> | null | undefined):
   const phone = typeof raw?.phone === 'string' ? raw.phone : STORE_INFO.phone;
   const footerNote =
     typeof raw?.footer_note === 'string' ? raw.footer_note : STORE_INFO.footerNote;
+  const receiptLogoUrl =
+    typeof raw?.receipt_logo_url === 'string' && raw.receipt_logo_url.trim()
+      ? raw.receipt_logo_url.trim()
+      : null;
   const taxEnabled = Boolean(raw?.tax_enabled);
   const parsedRate = Number(raw?.tax_rate);
   const taxRate =
@@ -38,6 +42,7 @@ function normalizeStoreSettings(raw: Partial<StoreSettings> | null | undefined):
     address,
     phone,
     footer_note: footerNote,
+    receipt_logo_url: receiptLogoUrl,
     tax_enabled: taxEnabled,
     tax_rate: taxRate,
     updated_by: raw?.updated_by ?? null,

@@ -14,12 +14,14 @@ export interface ReceiptContentProps {
   transaction: Transaction | PublicReceipt;
   items: TransactionItem[];
   storeInfo?: ReceiptStoreInfo | null;
+  isFreePlan?: boolean;
 }
 
 export default function ReceiptContent({
   transaction,
   items,
   storeInfo,
+  isFreePlan = false,
 }: ReceiptContentProps) {
   const { dict, lang } = useThemeLang();
   const r = dict.receipt;
@@ -32,6 +34,7 @@ export default function ReceiptContent({
   const storePhone = resolvedStore?.phone?.trim() || STORE_INFO.phone;
   const storeFooter =
     resolvedStore?.footer_note?.trim() || resolvedStore?.footerNote?.trim() || STORE_INFO.footerNote;
+  const customLogoUrl = !isFreePlan ? resolvedStore?.receipt_logo_url?.trim() || null : null;
 
   const subtotalAmount = Number(transaction.subtotal_amount ?? 0);
   const discountAmount = Number(transaction.discount_amount ?? 0);
@@ -47,7 +50,17 @@ export default function ReceiptContent({
     <div className="receipt-paper" id="printable-receipt">
       <div className="receipt-header">
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.35rem' }}>
-          <AlphosLogo variant="thermal" width={160} height={34} />
+          {customLogoUrl ? (
+            <img
+              src={customLogoUrl}
+              alt={storeName}
+              className="receipt-custom-logo"
+              width={160}
+              height={48}
+            />
+          ) : (
+            <AlphosLogo variant="thermal" width={160} height={34} />
+          )}
         </div>
         <h3>{storeName}</h3>
         <p>{storeAddress}</p>
@@ -146,6 +159,9 @@ export default function ReceiptContent({
       <div className="receipt-divider" />
 
       <p className="receipt-footer">{storeFooter}</p>
+      {isFreePlan && (
+        <p className="receipt-watermark">Powered by ALPHOS Smart POS</p>
+      )}
     </div>
   );
 }

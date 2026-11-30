@@ -1,7 +1,19 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { Bell, RefreshCw, RotateCcw, Save, Settings, Volume2, ShieldCheck } from 'lucide-react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  Bell,
+  Image as ImageIcon,
+  Lock,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  Volume2,
+} from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import { DEFAULT_STORE_SETTINGS, useStoreSettings } from '../contexts/useStoreSettings';
 import { useThemeLang } from '../contexts/useThemeLang';
@@ -73,11 +85,15 @@ export default function StoreSettingsForm() {
   const t = dict.settings;
 
   const isAdmin = isAdminRole(profile?.role);
+  const isFreePlan =
+    (!profile?.subscription_tier || profile.subscription_tier === 'gen_alpha') &&
+    profile?.role !== 'superadmin';
 
   const [storeName, setStoreName] = useState(settings.store_name);
   const [address, setAddress] = useState(settings.address);
   const [phone, setPhone] = useState(settings.phone);
   const [footerNote, setFooterNote] = useState(settings.footer_note);
+  const [receiptLogoUrl, setReceiptLogoUrl] = useState<string | null>(settings.receipt_logo_url ?? null);
   const [taxEnabled, setTaxEnabled] = useState(settings.tax_enabled);
   const [taxRate, setTaxRate] = useState(String(settings.tax_rate ?? 0));
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -100,6 +116,7 @@ export default function StoreSettingsForm() {
       setAddress(settings.address);
       setPhone(settings.phone);
       setFooterNote(settings.footer_note);
+      setReceiptLogoUrl(settings.receipt_logo_url ?? null);
       setTaxEnabled(settings.tax_enabled);
       setTaxRate(String(settings.tax_rate ?? 0));
     }, 0);
@@ -122,8 +139,38 @@ export default function StoreSettingsForm() {
     setAddress(DEFAULT_STORE_SETTINGS.address);
     setPhone(DEFAULT_STORE_SETTINGS.phone);
     setFooterNote(DEFAULT_STORE_SETTINGS.footer_note);
+    setReceiptLogoUrl(null);
     setTaxEnabled(DEFAULT_STORE_SETTINGS.tax_enabled);
     setTaxRate(String(DEFAULT_STORE_SETTINGS.tax_rate));
+  }
+
+  function handleLogoUpload(e: ChangeEvent<HTMLInputElement>) {
+    if (isFreePlan) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setFeedback({
+        type: 'error',
+        text: lang === 'en' ? 'Receipt logo must be an image (PNG, JPG, WebP).' : 'Logo struk harus berupa gambar (PNG, JPG, WebP).',
+      });
+      return;
+    }
+
+    if (file.size > 512 * 1024) {
+      setFeedback({
+        type: 'error',
+        text: lang === 'en' ? 'Maximum receipt logo size is 512 KB.' : 'Ukuran logo struk maksimal 512 KB.',
+      });
+      return;
+    }
+
+    setFeedback(null);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setReceiptLogoUrl(typeof ev.target?.result === 'string' ? ev.target.result : null);
+    };
+    reader.readAsDataURL(file);
   }
 
   async function handleRefresh() {
@@ -176,6 +223,7 @@ export default function StoreSettingsForm() {
             address: address.trim(),
             phone: phone.trim(),
             footer_note: footerNote.trim(),
+            receipt_logo_url: isFreePlan ? (settings.receipt_logo_url ?? null) : (receiptLogoUrl || null),
             tax_enabled: taxEnabled,
             tax_rate: resolvedTaxRate,
             updated_by: user?.id ?? null,
@@ -285,7 +333,87 @@ export default function StoreSettingsForm() {
                 placeholder={t.footerNotePlaceholder}
                 disabled={saving}
               />
+              <div className="disclaimer-chip-row">
+                <button
+                  type="button"
+                  className="chip"
+                  disabled={saving}
+                  onClick={() =>
+                    setFooterNote('Terima kasih atas kunjungan Anda. Barang yang sudah dibeli tidak dapat ditukar/dikembalikan.')
+                  }
+                >
+                  Template Retur Ritel
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  disabled={saving}
+                  onClick={() =>
+                    setFooterNote('Simpan struk ini sebagai bukti pembayaran yang sah. Komplain maks. 1x24 jam.')
+                  }
+                >
+                  Template Garansi 1x24 Jam
+                </button>
+              </div>
             </label>
+
+            {/* Custom Receipt Logo (Locked on Free Plan / Gen Alpha) */}
+            <div className="form-field-full">
+              <div className={`receipt-logo-box ${isFreePlan ? 'is-locked' : ''}`}>
+                <div className="receipt-logo-box-header">
+                  <div>
+                    <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      {isFreePlan ? <Lock size={15} /> : <ImageIcon size={15} />}
+                      <span>
+                        {lang === 'en' ? 'Custom Receipt Logo' : 'Logo Struk Toko (Custom Logo)'}
+                      </span>
+                      {isFreePlan && (
+                        <span className="badge badge-warning">
+                          {lang === 'en' ? 'Locked on Gen Alpha (Free)' : 'Terkunci di Paket Free'}
+                        </span>
+                      )}
+                    </strong>
+                    <p className="muted-text" style={{ margin: '4px 0 0', fontSize: '0.8rem' }}>
+                      {isFreePlan
+                        ? lang === 'en'
+                          ? 'Upgrade to Gen Beta or Gen Gamma to replace the default ALPHOS thermal logo with your own store logo.'
+                          : 'Fitur ganti logo struk dinonaktifkan pada paket Gen Alpha (Gratis). Upgrade ke Gen Beta atau Gen Gamma untuk memasang logo toko Anda.'
+                        : lang === 'en'
+                          ? 'Upload your store logo (PNG/JPG, max 512 KB) to display at the top of thermal & digital receipts.'
+                          : 'Unggah logo toko Anda (PNG/JPG, maks. 512 KB) untuk tampil di bagian atas struk thermal & digital.'}
+                    </p>
+                  </div>
+
+                  <div className="receipt-logo-actions">
+                    <label
+                      className={`btn btn-sm ${isFreePlan ? 'btn-outline is-disabled' : 'btn-outline'}`}
+                      aria-disabled={isFreePlan || saving}
+                    >
+                      <Upload size={14} />
+                      <span>{lang === 'en' ? 'Upload Logo' : 'Pilih Logo'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleLogoUpload}
+                        disabled={isFreePlan || saving}
+                        style={{ display: 'none' }}
+                      />
+                    </label>
+                    {!isFreePlan && receiptLogoUrl && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => setReceiptLogoUrl(null)}
+                        disabled={saving}
+                      >
+                        <Trash2 size={14} />
+                        <span>{lang === 'en' ? 'Remove' : 'Hapus'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="settings-tax-section">
@@ -412,7 +540,17 @@ export default function StoreSettingsForm() {
         <div className="receipt-paper">
           <div className="receipt-header">
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.35rem' }}>
-              <AlphosLogo variant="thermal" width={160} height={34} />
+              {!isFreePlan && receiptLogoUrl ? (
+                <img
+                  src={receiptLogoUrl}
+                  alt={previewName}
+                  className="receipt-custom-logo"
+                  width={160}
+                  height={48}
+                />
+              ) : (
+                <AlphosLogo variant="thermal" width={160} height={34} />
+              )}
             </div>
             <h3>{previewName}</h3>
             <p>{previewAddress}</p>
@@ -422,6 +560,7 @@ export default function StoreSettingsForm() {
           </div>
           <div className="receipt-divider" />
           <p className="receipt-footer">{previewFooter}</p>
+          {isFreePlan && <p className="receipt-watermark">Powered by ALPHOS Smart POS</p>}
         </div>
       </section>
     </div>

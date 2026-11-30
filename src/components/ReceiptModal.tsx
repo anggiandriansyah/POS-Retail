@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, MessageCircle, Printer, X } from 'lucide-react';
+import { useAuth } from '../contexts/useAuth';
 import { useStoreSettings } from '../contexts/useStoreSettings';
 import { useThemeLang } from '../contexts/useThemeLang';
 import type { ReceiptModalData } from '../types/pos';
@@ -21,7 +22,11 @@ export default function ReceiptModal({
 }: ReceiptModalProps) {
   const [copied, setCopied] = useState(false);
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
+  const { profile } = useAuth();
   const { settings } = useStoreSettings();
+  const isFreePlan =
+    (!profile?.subscription_tier || profile.subscription_tier === 'gen_alpha') &&
+    profile?.role !== 'superadmin';
   const { dict, lang } = useThemeLang();
   const r = dict.receipt;
 
@@ -126,7 +131,12 @@ export default function ReceiptModal({
           </button>
         </div>
 
-        <ReceiptContent transaction={transaction} items={items} storeInfo={effectiveStore} />
+        <ReceiptContent
+          transaction={transaction}
+          items={items}
+          storeInfo={effectiveStore}
+          isFreePlan={isFreePlan}
+        />
 
         {fallbackUrl && (
           <div className="alert alert-success no-print" style={{ marginTop: '0.75rem', wordBreak: 'break-all' }}>
