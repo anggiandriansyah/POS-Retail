@@ -397,63 +397,61 @@ export default function StoreSettingsForm() {
                 </button>
               </div>
             </label>
+          </div>
 
-            {/* Custom Receipt Logo (Locked on Free Plan / Gen Alpha) */}
-            <div className="form-field-full">
-              <div className={`receipt-logo-box ${isFreePlan ? 'is-locked' : ''}`}>
-                <div className="receipt-logo-box-header">
-                  <div>
-                    <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      {isFreePlan ? <Lock size={15} /> : <ImageIcon size={15} />}
-                      <span>
-                        {lang === 'en' ? 'Custom Receipt Logo' : 'Logo Struk Toko (Custom Logo)'}
-                      </span>
-                      {isFreePlan && (
-                        <span className="badge badge-warning">
-                          {lang === 'en' ? 'Locked on Gen Alpha (Free)' : 'Terkunci di Paket Free'}
-                        </span>
-                      )}
-                    </strong>
-                    <p className="muted-text" style={{ margin: '4px 0 0', fontSize: '0.8rem' }}>
-                      {isFreePlan
-                        ? lang === 'en'
-                          ? 'Upgrade to Gen Beta or Gen Gamma to replace the default ALPHOS thermal logo with your own store logo.'
-                          : 'Fitur ganti logo struk dinonaktifkan pada paket Gen Alpha (Gratis). Upgrade ke Gen Beta atau Gen Gamma untuk memasang logo toko Anda.'
-                        : lang === 'en'
-                          ? `Format: PNG/JPG/WebP • Max file size: ${MAX_RECEIPT_LOGO_MB} MB • Ideal dimensions: ${IDEAL_LOGO_MAX_WIDTH} × ${IDEAL_LOGO_MAX_HEIGHT} px (auto-optimized for 58mm/80mm thermal paper).`
-                          : `Format: PNG/JPG/WebP • Maks. ukuran file: ${MAX_RECEIPT_LOGO_MB} MB • Ukuran ideal: ${IDEAL_LOGO_MAX_WIDTH} × ${IDEAL_LOGO_MAX_HEIGHT} px (otomatis disesuaikan untuk struk 58mm/80mm).`}
-                    </p>
-                  </div>
+          <div className="settings-tax-section" style={{ borderTop: '1px solid var(--border)', paddingTop: '1.25rem' }}>
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {isFreePlan ? <Lock size={16} /> : <ImageIcon size={16} />}
+              <span>{lang === 'en' ? 'Custom Receipt Logo' : 'Logo Struk Toko (Custom Logo)'}</span>
+              {isFreePlan && (
+                <span className="badge badge-warning">
+                  {lang === 'en' ? 'Locked on Gen Alpha (Free)' : 'Terkunci di Paket Free'}
+                </span>
+              )}
+            </h3>
 
-                  <div className="receipt-logo-actions">
-                    <label
-                      className={`btn btn-sm ${isFreePlan ? 'btn-outline is-disabled' : 'btn-outline'}`}
-                      aria-disabled={isFreePlan || saving}
-                    >
-                      <Upload size={14} />
-                      <span>{lang === 'en' ? 'Upload Logo' : 'Pilih Logo'}</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={handleLogoUpload}
-                        disabled={isFreePlan || saving}
-                        style={{ display: 'none' }}
-                      />
-                    </label>
-                    {!isFreePlan && receiptLogoUrl && (
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        onClick={() => setReceiptLogoUrl(null)}
-                        disabled={saving}
-                      >
-                        <Trash2 size={14} />
-                        <span>{lang === 'en' ? 'Remove' : 'Hapus'}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
+            <p className="muted-text" style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.5 }}>
+              {isFreePlan
+                ? lang === 'en'
+                  ? 'Upgrade to Gen Beta or Gen Gamma to replace the default ALPHOS thermal logo with your own store logo.'
+                  : 'Fitur ganti logo struk dinonaktifkan pada paket Gen Alpha (Gratis). Upgrade ke Gen Beta atau Gen Gamma untuk memasang logo toko Anda.'
+                : lang === 'en'
+                  ? 'Upload your store logo to display at the top of thermal & digital receipts.'
+                  : 'Unggah logo toko Anda untuk tampil di bagian atas struk thermal & digital.'}
+            </p>
+
+            <p className="muted-text" style={{ margin: '4px 0 0', fontSize: '0.78rem', fontWeight: 600 }}>
+              {lang === 'en'
+                ? `Spec: PNG, JPG, WebP • Max file size: ${MAX_RECEIPT_LOGO_MB} MB • Ideal logo size: ${IDEAL_LOGO_MAX_WIDTH} × ${IDEAL_LOGO_MAX_HEIGHT} px (auto-optimized for 58mm/80mm thermal paper)`
+                : `Spesifikasi: PNG, JPG, WebP • Maks. ukuran file: ${MAX_RECEIPT_LOGO_MB} MB • Ukuran ideal logo: ${IDEAL_LOGO_MAX_WIDTH} × ${IDEAL_LOGO_MAX_HEIGHT} px (otomatis disesuaikan untuk struk 58mm/80mm)`}
+            </p>
+
+            <div className="receipt-logo-actions" style={{ marginTop: '6px' }}>
+              <label
+                className={`btn btn-sm ${isFreePlan ? 'btn-outline is-disabled' : 'btn-outline'}`}
+                aria-disabled={isFreePlan || saving}
+              >
+                <Upload size={14} />
+                <span>{lang === 'en' ? 'Upload Logo' : 'Pilih Logo'}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleLogoUpload}
+                  disabled={isFreePlan || saving}
+                  style={{ display: 'none' }}
+                />
+              </label>
+              {!isFreePlan && receiptLogoUrl && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setReceiptLogoUrl(null)}
+                  disabled={saving}
+                >
+                  <Trash2 size={14} />
+                  <span>{lang === 'en' ? 'Remove' : 'Hapus'}</span>
+                </button>
+              )}
             </div>
           </div>
 
