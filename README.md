@@ -20,6 +20,18 @@
 
 ---
 
+## 📌 Ringkasan Rilis v1.8.1 - Hotfix (Sprint 9)
+Rilis hotfix **`v1.8.1`** menambal alur sinkronisasi pendaftaran paket Free dan proteksi pembayaran Midtrans pada Superadmin Hub:
+
+1. **Proteksi Order Midtrans Belum Dibayar (`SuperadminHub.tsx`):**
+   * Order `midtrans_snap` yang belum berstatus *settlement* kini tampil dengan label status **"Menunggu Pembayaran"** dan bukti **"Otomatis via Midtrans"**, serta tombol **`Setujui`** dikunci/disembunyikan agar tidak dapat disetujui manual sebelum dana masuk.
+2. **Sinkronisasi Data Pendaftaran Supabase (`v2_0_6`):**
+   * Superadmin Hub kini membaca tabel `subscription_registrations` langsung dari Supabase (tidak hanya `localStorage`) serta menyinkronkan aksi persetujuan/penolakan ke database.
+3. **Pembuatan Akun Login Paket Free (`RegistrationModal.tsx`):**
+   * Pendaftaran paket *Gen Alpha (Free)* kini otomatis memanggil `supabase.auth.signUp(...)` sehingga akun owner langsung dapat login di `/login`.
+
+---
+
 ## 📌 Ringkasan Rilis v1.8.0 (Sprint 9)
 Rilis **`v1.8.0`** menghadirkan kepatuhan hukum penuh (*Legal Compliance Shield*), onboarding toko baru, kustomisasi struk kasir berjenjang, serta modularisasi kode berstandar profesional:
 
@@ -44,17 +56,17 @@ Rilis **`v1.8.0`** menghadirkan kepatuhan hukum penuh (*Legal Compliance Shield*
 
 | Versi | Tag Git | Tanggal Rilis | Fokus Fitur & Deskripsi Perubahan |
 |:---:|:---:|:---:|:---|
-| **v1.8.1** | `v1.8.1` | 01 Des 2026 | **Hotfix — Superadmin Midtrans Guard & Free Signup Auth Sync:** Mengunci tombol Setujui pada order Midtrans yang belum *settlement*, sinkronisasi tabel `subscription_registrations` dari Supabase (`v2_0_6`), serta pembuatan akun Supabase Auth otomatis pada pendaftaran paket Free (`gen_alpha`). |
+| **v1.8.1 (Hotfix)** | `v1.8.1` | 01 Des 2026 | **Hotfix — Superadmin Midtrans Guard & Free Signup Auth Sync:** Mengunci tombol Setujui pada order Midtrans yang belum *settlement*, sinkronisasi tabel `subscription_registrations` dari Supabase (`v2_0_6`), serta pembuatan akun Supabase Auth otomatis pada pendaftaran paket Free (`gen_alpha`). |
 | **v1.8.0** | `v1.8.0` | 01 Des 2026 | **Sprint 9 — Legal Compliance, Onboarding & Receipt Branding:** Mandatory S&K di semua alur registrasi, Audit Trail DB `v2_0_5`, Welcome Onboarding Guide, Template Disclaimer & Custom Logo Struk (terkunci untuk Free), modularisasi CSS/komponen, serta Draft UI Software Updates. |
 | **v1.7.0** | `v1.7.0` | 29 Nov 2026 | **Sprint 8 — Single Device Policy, Midtrans White-Label & Mobile UX:** Single Device Session Policy terpusat di Supabase, Inactivity Timeout 30 menit, Heartbeat 2 menit, integrasi Midtrans Snap white-label, mobile safe area polish, isolasi fitur email. |
 | **v1.6.0** | `v1.6.0` | 28 Nov 2026 | **Sprint 7 — B2B Subscriptions & Superadmin Hub:** 3 tier paket langganan merchant, verifikasi bukti bayar QRIS, ATM POS simulator, comparison matrix, native Supabase superadmin seeding. |
-| **v1.5.1** | `v1.5.1` | 26 Nov 2026 | **Sprint 6 — Hotfix & Subscription Research:** Perbaikan Google Auth session sync, PRD model bisnis langganan 3 tiers, pembersihan layout footer. |
+| **v1.5.1 (Hotfix)** | `v1.5.1` | 26 Nov 2026 | **Sprint 6 — Hotfix & Subscription Research:** Perbaikan Google Auth session sync, PRD model bisnis langganan 3 tiers, pembersihan layout footer. |
 | **v1.5.0** | `v1.5.0` | 25 Nov 2026 | **Sprint 5 — B2B Multi-Tenant Ecosystem:** Command Center Monitoring dashboard, landing page SaaS, pemutakhiran arsitektur multi-toko. |
 | **v1.4.0** | `v1.4.0` | 24 Nov 2026 | **Sprint 4 — Mobile Android & Shared Core Monorepo:** Aplikasi React Native Expo (`mobile/`), Shared Core TypeScript bebas DOM, Quality Gates M1-M6, 5 berkas PDF resmi rilis. |
 | **v1.3.0** | `v1.3.0` | 24 Nov 2026 | **Sprint 3 — Pengaturan Toko, Diskon & Pajak:** Store settings dinamis, diskon per item & per struk (Rp/%), opsi pajak PPN, ekspor transaksi ke CSV. |
 | **v1.2.0** | `v1.2.0` | 24 Nov 2026 | **Sprint 2 — Migrasi Next.js 16 & Shift Kasir:** Migrasi ke Next.js 16 App Router, TypeScript murni, manajemen shift kasir, petty cash laci, bilingual ID/EN. |
 | **v1.1.0** | `v1.1.0` | 24 Nov 2026 | **Sprint 2 — Multi-Role & Strict RLS:** Pemisahan hak akses Owner dan Kasir, RPC `process_sale`, `close_shift`, serta digital receipt via invoice URL. |
-| **v1.0.1** | `v1.0.1` | 23 Nov 2026 | **Hotfix — Stabilitas Kasir:** Perbaikan validasi barcode scanner kamera dan kalkulasi kembalian tunai. |
+| **v1.0.1 (Hotfix)** | `v1.0.1` | 23 Nov 2026 | **Hotfix — Stabilitas Kasir:** Perbaikan validasi barcode scanner kamera dan kalkulasi kembalian tunai. |
 | **v1.0.0** | `v1.0.0` | 23 Nov 2026 | **Sprint 1 — Core POS Retail Foundation:** Scan barcode produk, keranjang belanja, integrasi Supabase awal, dan cetak struk. |
 
 ---
