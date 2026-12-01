@@ -78,16 +78,16 @@ describe('Epik 5: Shift Helpers Behavior', () => {
   });
 });
 
-describe('Epik 5: SemVer v1.7.0 Synchronization', () => {
-  it('synchronizes v1.7.0 across all required files', () => {
+describe('Epik 5: SemVer v1.8.0 Synchronization', () => {
+  it('synchronizes v1.8.0 across all required files', () => {
     const pkg = JSON.parse(readRepoFile('package.json'));
     const sprint2Test = readRepoFile('tests/sprint2.test.mjs');
 
-    assert.equal(pkg.version, '1.7.0');
-    assert.equal(APP_VERSION, '1.7.0');
-    assert.match(translations.id.landing.footerVersion, /1\.7\.0/);
-    assert.match(translations.en.landing.footerVersion, /1\.7\.0/);
-    assert.match(sprint2Test, /assert\.equal\(APP_VERSION, '1\.7\.0'\)/);
+    assert.equal(pkg.version, '1.8.0');
+    assert.equal(APP_VERSION, '1.8.0');
+    assert.match(translations.id.landing.footerVersion, /1\.8\.0/);
+    assert.match(translations.en.landing.footerVersion, /1\.8\.0/);
+    assert.match(sprint2Test, /assert\.equal\(APP_VERSION, '1\.8\.0'\)/);
   });
 });
 

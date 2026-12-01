@@ -2,6 +2,23 @@
 
 Semua perubahan penting pada proyek **ALPHOS by AlphaGen (`react-supabase-app` Web & `mobile/` Android)** dicatat di file ini.
 
+## [1.8.0] - 2026-12-01 (Sprint 9 — Legal Compliance, Onboarding & Receipt Branding)
+
+### Added
+- **Mandatory Syarat & Ketentuan + Modal Pembaca (`TermsAndPrivacyModal.tsx`):** Kotak persetujuan S&K & Kebijakan Privasi (UU PDP No. 27/2022) wajib dicentang di seluruh alur registrasi (*Gen Alpha Free*, *Gen Beta*, *Gen Gamma*, tab *Sign Up*, & *Claim Owner*).
+- **Database Audit Trail (`v2_0_5_terms_and_conditions.sql`):** Penambahan kolom `terms_accepted`, `terms_version`, `terms_accepted_at` pada `profiles` & `subscription_registrations`, kolom `receipt_logo_url` pada `store_settings`, serta validasi wajib S&K di RPC `submit_subscription_registration`.
+- **Welcome Onboarding Guide (`OnboardingGuide.tsx`):** Checklist 3 langkah awal toko dengan progress bar untuk Owner baru.
+- **Custom Receipt Logo & Template Disclaimer (`StoreSettingsForm.tsx`, `ReceiptContent.tsx`):** Upload logo toko (maks. 2 MB, *auto-resize* ke `384 × 120 px` untuk kertas thermal 58mm/80mm) bagi paket berbayar, **terkunci (`disabled`)** pada paket Free (*Gen Alpha*) dengan watermark *"Powered by ALPHOS Smart POS"*, serta template cepat disclaimer struk.
+- **Draft UI Software Updates (`SoftwareUpdatesView.tsx`):** Rancangan antarmuka pembaruan aplikasi terpasang (Windows `.exe`, macOS `.dmg`, & Mobile).
+
+### Changed
+- **Modularisasi Codebase & Zero-Warning Lint:** Pemecahan `globals.css` menjadi 6 modul CSS domain (`src/app/styles/`), ekstraksi sub-komponen `LandingPage` & `VisualAnalytics`, penghapusan modul legacy Duitku dan skrip sementara, serta pengerasan keamanan kredensial.
+
+## [1.7.0] - 2026-11-29 (Sprint 8 — Single Device Policy, Midtrans Production & Mobile UX)
+- **Single Device Session Policy & Inactivity Timeout:** Pelacakan sesi perangkat terpusat di Supabase (`v2_0_4`), blokir login ganda, heartbeat 2 menit, auto-logout 30 menit, dan reset sesi oleh Owner.
+- **Midtrans Production Integration:** Pembayaran langganan *Gen Beta* & *Gen Gamma* terhubung ke `app.midtrans.com` dengan UI white-label.
+- **Takedown Live Monitoring:** Penghapusan `public/monitor.html` yang sudah tidak terpakai.
+
 ## [1.4.0] - 2026-11-24 (Fase 2 - Sprint 4 DEV)
 
 ### Added
