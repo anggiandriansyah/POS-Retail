@@ -125,3 +125,36 @@ Pengujian langsung dilakukan pada **`https://alphos-smartpos-dev.vercel.app/`** 
 ![Laporan Riwayat Transaksi dan Opex Laba Rugi](./evidence/sprint10/05_reports_history_opex.png)
 
 > **Catatan Uji Paket:** Pada akun **Gen Alpha (Free)** dengan `Shift: CLOSED`, fitur **Gen Gamma** (`QRIS Dinamis Kasir`, `Supplier & PO`, `Opex & Laba Rugi Bersih`, `Label Barcode`, `Retur/Void`, `Split Bayar`, `Multi-Satuan`, `Grosir`) serta fitur **Gen Beta** (`Varian Produk`, `Hold Bill`) tampil terkunci sesuai matriks **Epik 1**. Saat toko menggunakan paket **Gen Beta** / **Gen Gamma** (atau `superadmin`) dengan shift aktif (`OPEN`), seluruh kontrol interaktif tersebut otomatis terbuka.
+
+---
+
+## 6. Bukti Uji Coba Lengkap Mode Terbuka / Unlocked (Superadmin DEV `v1.9.0`, `Shift: OPEN`)
+
+Pengujian fungsional penuh dijalankan pada **`https://alphos-smartpos-dev.vercel.app/`** menggunakan akun **Superadmin DEV** (`SUPERADMIN`, `Shift: OPEN` modal Rp 100.000, `Smart Retail OS • v1.9.0`):
+
+### 6.1 Pengaturan Toko: PIN Owner & QRIS Dinamis Midtrans Core API (Unlocked)
+![Pengaturan PIN Owner dan QRIS Dinamis Unlocked](./evidence/sprint10/06_settings_pin_qris_unlocked.png)
+
+### 6.2 Kasir POS: Tahan Nota, Kosongkan (UI Sinkron) & Split Payment Aktif
+![Kasir Tahan Nota Kosongkan dan Split Payment](./evidence/sprint10/07_pos_hold_split_unlocked.png)
+
+### 6.3 Kasir POS: Modal Daftar Antrean Nota Tersimpan (Hold Bill)
+![Modal Antrean Hold Bill](./evidence/sprint10/08_pos_held_bill_modal.png)
+
+### 6.4 Inventori: Modal Cetak Stiker Barcode & Label Harga Rak (Epik 6)
+![Modal Cetak Stiker Barcode dan Label Harga Rak](./evidence/sprint10/09_inventory_barcode_modal.png)
+
+### 6.5 Inventori: Panel Manajemen Supplier, PO Kulakan & HPP Otomatis (Epik 5)
+![Panel Supplier dan PO Kulakan Unlocked](./evidence/sprint10/10_inventory_supplier_po_unlocked.png)
+
+### 6.6 Inventori: Form Produk Varian, Multi-Satuan & Harga Grosir Bertingkat (Epik 4)
+![Form Produk Varian Multi-Satuan Grosir Unlocked](./evidence/sprint10/11_product_variants_wholesale_unlocked.png)
+
+### 6.7 Laporan: Panel Biaya Operasional (Opex), Laba Rugi Bersih & Ringkasan WA (Epik 8)
+![Panel Opex dan Laba Rugi Bersih Unlocked](./evidence/sprint10/12_reports_opex_profit_unlocked.png)
+
+### 6.8 Laporan: Modal Retur / Void Transaksi Ber-PIN Owner (Epik 3)
+![Modal Retur Void dengan PIN Owner](./evidence/sprint10/13_reports_return_modal_unlocked.png)
+
+### 6.9 Laporan: Hasil Uji Submit Retur (`INV-20261201-225245-638`) & Pemulihan Stok
+![Konfirmasi Retur Berhasil dan Stok Dipulihkan](./evidence/sprint10/14_reports_return_success.png)
