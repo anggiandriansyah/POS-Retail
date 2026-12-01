@@ -712,7 +712,7 @@ export default function PosCashier({
               {cart.length > 0 && (
                 <button
                   type="button"
-                  className="btn-text-danger"
+                  className="btn btn-text-danger btn-sm"
                   onClick={() => setCart([])}
                 >
                   Kosongkan
