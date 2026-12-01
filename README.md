@@ -1,9 +1,9 @@
-# ALPHOS • Smart Retail Operating System (`v1.8.1`)
+# ALPHOS • Smart Retail Operating System (`v1.9.0`)
 > **PT ALPHAGEN ECOSYSTEM**  
 > *Sistem Kasir, Inventaris & Manajemen Retail Pintar Generasi 2.0 B2B Multi-Tenant Ecosystem*
 
-[![Production Status](https://img.shields.io/badge/Production-Live%20v1.8.1-emerald.svg)](https://alphos-smartpos.vercel.app/)
-[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.8.1-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
+[![Production Status](https://img.shields.io/badge/Production-Live%20v1.9.0-emerald.svg)](https://alphos-smartpos.vercel.app/)
+[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.9.0-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
 [![License](https://img.shields.io/badge/License-Proprietary-purple.svg)](https://alphagen.co.id)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript%205-3178C6.svg)](https://www.typescriptlang.org/)
 [![Framework](https://img.shields.io/badge/Framework-Next.js%2016-black.svg)](https://nextjs.org/)
@@ -15,8 +15,32 @@
 
 | Lingkungan | URL Akses | Branch | Versi Sistem | Status Basis Data (Supabase) |
 |:---|:---|:---:|:---:|:---|
-| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.8.1` | `sbtzajhgchpcdscrwtha` (Singapore) |
-| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.8.1` | `tcbhaiyhtndnqgatysmh` (Singapore) |
+| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.9.0` | `sbtzajhgchpcdscrwtha` (Singapore) |
+| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.9.0` | `tcbhaiyhtndnqgatysmh` (Singapore) |
+
+---
+
+## 📌 Ringkasan Rilis v1.9.0 (Sprint 10 — 8 Epik Retail Suite)
+Rilis **`v1.9.0`** menghadirkan paket kapabilitas retail skala enterprise (*8 Epik Retail Suite*) beserta gate paket otomatis (`gen_alpha` / `gen_beta` / `gen_gamma` / `superadmin`):
+
+1. **Package Feature Gate & PIN Otorisasi Owner 6 Digit (Epik 1):**
+   * Pembatasan fitur otomatis berbasis paket toko (`src/utils/packageGate.ts`) serta pengaturan PIN Owner 6 digit (`store_settings.owner_pin`) untuk proteksi aksi sensitif.
+2. **Hold / Open Bill & Split Payment (Epik 2):**
+   * Kasir dapat menahan nota sementara (`held_bills`) ke daftar antrean dan memuat ulang ke keranjang, serta memproses pembayaran gabungan **Split Pay** (Tunai + QRIS/Transfer).
+3. **Retur / Void Transaksi Ber-PIN & Pemulihan Stok (Epik 3):**
+   * Modal retur transaksi (`ReturnModal.tsx` & `transaction_returns`) wajib validasi PIN Owner 6 digit sebelum mencatat refund dan mengembalikan stok produk secara otomatis.
+4. **Varian Produk, Multi-Satuan & Harga Grosir Bertingkat (Epik 4):**
+   * Dukungan varian produk (`variants`), konversi satuan ecer/pak/dus (`units`), dan tarif grosir otomatis berdasarkan kuantitas keranjang (`wholesale_tiers`).
+5. **Manajemen Supplier, Purchase Order (PO) & HPP Otomatis (Epik 5):**
+   * Pengelolaan data supplier (`suppliers`), pencatatan kulakan (`purchase_orders`), dan pembaruan stok + **Weighted Average Cost (HPP)** otomatis saat barang diterima.
+6. **Generator & Cetak Stiker Label Harga / Barcode (Epik 6):**
+   * Cetak grid label harga rak & stiker barcode SVG langsung dari Inventori (`BarcodeLabelModal.tsx`) dengan dukungan `@media print`.
+7. **QRIS Dinamis Kasir via Midtrans Core API — Skema A / BYO Key (Epik 7):**
+   * Toko Gen Gamma dapat mengisi kredensial Midtrans pribadi di Pengaturan Toko untuk menerbitkan QRIS dinamis sesuai nominal tagihan (`/api/pos/qris-dynamic` & `/api/pos/qris-status`).
+8. **Biaya Operasional (Opex), Laba Rugi Bersih & Ringkasan Tutup Toko (Epik 8):**
+   * Pencatatan Opex (`operational_expenses`), kalkulasi **Laba Kotor vs Laba Bersih**, serta salin ringkasan tutup toko siap kirim ke WhatsApp (`OpexProfitPanel.tsx`).
+
+> 📘 **Dokumentasi Sprint 10:** [Backlog Sprint 10](docs/SPRINT_10_BACKLOG.md) • [Panduan Pengguna & Live Evidence (14 Screenshots)](docs/USER_MANUAL_SPRINT10_v1.9.0.md)
 
 ---
 
@@ -56,6 +80,7 @@ Rilis **`v1.8.0`** menghadirkan kepatuhan hukum penuh (*Legal Compliance Shield*
 
 | Versi | Tag Git | Tanggal Rilis | Fokus Fitur & Deskripsi Perubahan |
 |:---:|:---:|:---:|:---|
+| **v1.9.0** | `v1.9.0` | 01 Des 2026 | **Sprint 10 — 8-Epik Retail Suite:** Package Feature Gate & Owner PIN 6 digit, Hold/Open Bill & Split Payment, Retur/Void ber-PIN & pemulihan stok, Varian/Multi-Satuan/Grosir Bertingkat, Supplier/PO Kulakan & HPP Rata-Rata Otomatis, Cetak Label Barcode, QRIS Dinamis Kasir (Midtrans Core API - Skema A), Opex & Laba Rugi Bersih (`v2_0_7`), serta User Manual Guide & 14 Live Evidence. |
 | **v1.8.1 (Hotfix)** | `v1.8.1` | 01 Des 2026 | **Hotfix — Superadmin Midtrans Guard & Free Signup Auth Sync:** Mengunci tombol Setujui pada order Midtrans yang belum *settlement*, sinkronisasi tabel `subscription_registrations` dari Supabase (`v2_0_6`), serta pembuatan akun Supabase Auth otomatis pada pendaftaran paket Free (`gen_alpha`). |
 | **v1.8.0** | `v1.8.0` | 01 Des 2026 | **Sprint 9 — Legal Compliance, Onboarding & Receipt Branding:** Mandatory S&K di semua alur registrasi, Audit Trail DB `v2_0_5`, Welcome Onboarding Guide, Template Disclaimer & Custom Logo Struk (terkunci untuk Free), modularisasi CSS/komponen, serta Draft UI Software Updates. |
 | **v1.7.0** | `v1.7.0` | 29 Nov 2026 | **Sprint 8 — Single Device Policy, Midtrans White-Label & Mobile UX:** Single Device Session Policy terpusat di Supabase, Inactivity Timeout 30 menit, Heartbeat 2 menit, integrasi Midtrans Snap white-label, mobile safe area polish, isolasi fitur email. |
