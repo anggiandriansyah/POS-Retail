@@ -105,6 +105,23 @@ ALPHOS mengelompokkan fitur berdasarkan paket langganan toko (`subscription_tier
 
 ---
 
-## 5. Bukti Uji Coba Langsung (Live Evidence - DEV)
+## 5. Bukti Uji Coba Langsung (Live Evidence - DEV `v1.9.0`)
 
-> Status pengambilan bukti layar di `https://alphos-smartpos-dev.vercel.app/`: menunggu sesi login dashboard DEV diselesaikan di browser pane agar screenshot 4 modul utama dapat dilampirkan.
+Pengujian langsung dilakukan pada **`https://alphos-smartpos-dev.vercel.app/`** (versi live **`Smart Retail OS • v1.9.0`**) menggunakan akun `anggitest123` (role `OWNER`, paket aktif **Gen Alpha / Free**, `Shift: CLOSED`). Pengujian ini sekaligus memvalidasi **Epik 1 (Package Feature Gate)** berjalan akurat di produksi DEV.
+
+### 5.1 Pengaturan Toko: PIN Otorisasi Owner & QRIS Dinamis (Epik 1 & 7)
+![Pengaturan PIN Owner dan QRIS Dinamis Skema A](./evidence/sprint10/01_settings_pin_qris.png)
+
+### 5.2 Mode Kasir (POS): Keranjang Belanja & Gate Shift/Paket (Epik 2)
+![Mode Kasir POS v1.9.0](./evidence/sprint10/02_pos_cashier_cart.png)
+
+### 5.3 Inventori: Daftar Produk & Panel Supplier / PO Kulakan (Epik 5 & 6)
+![Daftar Produk dan Panel Supplier PO](./evidence/sprint10/03_inventory_supplier_gate.png)
+
+### 5.4 Inventori: Form Varian, Multi-Satuan & Harga Grosir Bertingkat (Epik 4)
+![Form Edit Produk Varian Multi-Satuan Grosir](./evidence/sprint10/04_product_variants_wholesale.png)
+
+### 5.5 Laporan & Riwayat: Riwayat Transaksi & Panel Opex / Laba Rugi Bersih (Epik 3 & 8)
+![Laporan Riwayat Transaksi dan Opex Laba Rugi](./evidence/sprint10/05_reports_history_opex.png)
+
+> **Catatan Uji Paket:** Pada akun **Gen Alpha (Free)** dengan `Shift: CLOSED`, fitur **Gen Gamma** (`QRIS Dinamis Kasir`, `Supplier & PO`, `Opex & Laba Rugi Bersih`, `Label Barcode`, `Retur/Void`, `Split Bayar`, `Multi-Satuan`, `Grosir`) serta fitur **Gen Beta** (`Varian Produk`, `Hold Bill`) tampil terkunci sesuai matriks **Epik 1**. Saat toko menggunakan paket **Gen Beta** / **Gen Gamma** (atau `superadmin`) dengan shift aktif (`OPEN`), seluruh kontrol interaktif tersebut otomatis terbuka.
