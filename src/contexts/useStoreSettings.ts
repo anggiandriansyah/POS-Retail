@@ -13,6 +13,10 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   phone: STORE_INFO.phone,
   footer_note: STORE_INFO.footerNote,
   receipt_logo_url: null,
+  owner_pin: '123456',
+  midtrans_server_key: null,
+  midtrans_client_key: null,
+  midtrans_is_production: false,
   tax_enabled: false,
   tax_rate: 0,
 };

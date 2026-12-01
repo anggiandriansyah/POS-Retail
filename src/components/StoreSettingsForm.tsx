@@ -4,7 +4,9 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Bell,
   Image as ImageIcon,
+  KeyRound,
   Lock,
+  QrCode,
   RefreshCw,
   RotateCcw,
   Save,
@@ -19,6 +21,7 @@ import { DEFAULT_STORE_SETTINGS, useStoreSettings } from '../contexts/useStoreSe
 import { useThemeLang } from '../contexts/useThemeLang';
 import { supabase } from '../lib/supabaseClient';
 import { isAdminRole, type FeedbackMessage } from '../types/pos';
+import { canUseFeature } from '../utils/packageGate';
 import AlphosLogo from './AlphosLogo';
 
 interface SupabaseErrorLike {
@@ -117,15 +120,18 @@ export default function StoreSettingsForm() {
   const t = dict.settings;
 
   const isAdmin = isAdminRole(profile?.role);
-  const isFreePlan =
-    (!profile?.subscription_tier || profile.subscription_tier === 'gen_alpha') &&
-    profile?.role !== 'superadmin';
+  const isFreePlan = !canUseFeature(profile, 'custom_receipt_logo');
+  const canUseDynamicQris = canUseFeature(profile, 'dynamic_qris_pos');
 
   const [storeName, setStoreName] = useState(settings.store_name);
   const [address, setAddress] = useState(settings.address);
   const [phone, setPhone] = useState(settings.phone);
   const [footerNote, setFooterNote] = useState(settings.footer_note);
   const [receiptLogoUrl, setReceiptLogoUrl] = useState<string | null>(settings.receipt_logo_url ?? null);
+  const [ownerPin, setOwnerPin] = useState(settings.owner_pin || '123456');
+  const [midtransServerKey, setMidtransServerKey] = useState(settings.midtrans_server_key || '');
+  const [midtransClientKey, setMidtransClientKey] = useState(settings.midtrans_client_key || '');
+  const [midtransIsProduction, setMidtransIsProduction] = useState(Boolean(settings.midtrans_is_production));
   const [taxEnabled, setTaxEnabled] = useState(settings.tax_enabled);
   const [taxRate, setTaxRate] = useState(String(settings.tax_rate ?? 0));
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -149,6 +155,10 @@ export default function StoreSettingsForm() {
       setPhone(settings.phone);
       setFooterNote(settings.footer_note);
       setReceiptLogoUrl(settings.receipt_logo_url ?? null);
+      setOwnerPin(settings.owner_pin || '123456');
+      setMidtransServerKey(settings.midtrans_server_key || '');
+      setMidtransClientKey(settings.midtrans_client_key || '');
+      setMidtransIsProduction(Boolean(settings.midtrans_is_production));
       setTaxEnabled(settings.tax_enabled);
       setTaxRate(String(settings.tax_rate ?? 0));
     }, 0);
@@ -265,6 +275,10 @@ export default function StoreSettingsForm() {
             phone: phone.trim(),
             footer_note: footerNote.trim(),
             receipt_logo_url: isFreePlan ? (settings.receipt_logo_url ?? null) : (receiptLogoUrl || null),
+            owner_pin: ownerPin.trim() || '123456',
+            midtrans_server_key: canUseDynamicQris ? (midtransServerKey.trim() || null) : (settings.midtrans_server_key ?? null),
+            midtrans_client_key: canUseDynamicQris ? (midtransClientKey.trim() || null) : (settings.midtrans_client_key ?? null),
+            midtrans_is_production: canUseDynamicQris ? midtransIsProduction : Boolean(settings.midtrans_is_production),
             tax_enabled: taxEnabled,
             tax_rate: resolvedTaxRate,
             updated_by: user?.id ?? null,
@@ -552,6 +566,75 @@ export default function StoreSettingsForm() {
                   setAntiFraudDiscountLocked(e.target.checked);
                   localStorage.setItem('alphos_anti_fraud_discount', String(e.target.checked));
                 }}
+              />
+            </label>
+
+            <label style={{ maxWidth: '240px', marginTop: '10px', display: 'block' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <KeyRound size={14} /> PIN Otorisasi Owner (Retur / Void)
+              </span>
+              <input
+                type="password"
+                className="input"
+                maxLength={8}
+                value={ownerPin}
+                onChange={(e) => setOwnerPin(e.target.value)}
+                placeholder="6 digit PIN (default: 123456)"
+                disabled={saving}
+              />
+            </label>
+          </div>
+
+          {/* SPRINT 10 Epik 7: BYO Midtrans Core API QRIS Kasir (Gen Gamma) */}
+          <div className="settings-tax-section" style={{ borderTop: '1px solid var(--border)', paddingTop: '1.25rem' }}>
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {canUseDynamicQris ? <QrCode size={16} /> : <Lock size={16} />}
+              <span>QRIS Dinamis Kasir (Midtrans Core API - Skema A)</span>
+              {!canUseDynamicQris && (
+                <span className="badge badge-warning">Eksklusif Gen Gamma</span>
+              )}
+            </h3>
+            <p className="muted-text" style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.5 }}>
+              {canUseDynamicQris
+                ? 'Masukkan kredensial Midtrans milik toko Anda agar uang QRIS kasir langsung masuk ke rekening toko dengan verifikasi LUNAS otomatis.'
+                : 'Upgrade ke Gen Gamma (Rp 30.000/bln) untuk mengaktifkan QRIS Dinamis anti-screenshot palsu di meja kasir.'}
+            </p>
+            <div className="form-grid" style={{ marginTop: '10px' }}>
+              <label>
+                Midtrans Server Key
+                <input
+                  type="password"
+                  className="input"
+                  value={midtransServerKey}
+                  onChange={(e) => setMidtransServerKey(e.target.value)}
+                  placeholder="Mid-server-... atau SB-Mid-server-..."
+                  disabled={!canUseDynamicQris || saving}
+                />
+              </label>
+              <label>
+                Midtrans Client Key
+                <input
+                  type="text"
+                  className="input"
+                  value={midtransClientKey}
+                  onChange={(e) => setMidtransClientKey(e.target.value)}
+                  placeholder="Mid-client-... atau SB-Mid-client-..."
+                  disabled={!canUseDynamicQris || saving}
+                />
+              </label>
+            </div>
+            <label className="settings-toggle-row" style={{ marginTop: '8px' }}>
+              <div>
+                <strong>Mode Production (Uang Asli)</strong>
+                <span className="muted-text" style={{ display: 'block', fontSize: '0.78rem' }}>
+                  Nonaktifkan jika masih menggunakan kunci Sandbox Midtrans untuk uji coba.
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={midtransIsProduction}
+                onChange={(e) => setMidtransIsProduction(e.target.checked)}
+                disabled={!canUseDynamicQris || saving}
               />
             </label>
           </div>

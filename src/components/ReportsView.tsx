@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Receipt, RefreshCw } from 'lucide-react';
+import { Download, Receipt, RefreshCw, RotateCcw } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
+import { useStoreSettings } from '../contexts/useStoreSettings';
 import { useThemeLang } from '../contexts/useThemeLang';
 import { supabase } from '../lib/supabaseClient';
 import {
   isAdminRole,
+  type FeedbackMessage,
   type Product,
   type ReceiptModalData,
   type StockLog,
@@ -15,6 +17,9 @@ import {
 } from '../types/pos';
 import { buildCsvString } from '../utils/csv';
 import { formatDateTime, formatRupiah } from '../utils/format';
+import { canUseFeature } from '../utils/packageGate';
+import OpexProfitPanel from './OpexProfitPanel';
+import ReturnModal from './ReturnModal';
 
 interface TodayTransactionSummary {
   total_amount: number;
@@ -119,8 +124,12 @@ export interface ReportsViewProps {
 
 export default function ReportsView({ products, onOpenReceipt }: ReportsViewProps) {
   const { user, profile, activeShift } = useAuth();
+  const { settings } = useStoreSettings();
   const { lang } = useThemeLang();
   const isOwner = isAdminRole(profile?.role);
+  const canReturnTx = canUseFeature(profile, 'pin_return_void');
+  const [returnTarget, setReturnTarget] = useState<Transaction | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [todayTransactions, setTodayTransactions] = useState<TodayTransactionSummary[]>([]);
@@ -244,6 +253,11 @@ export default function ReportsView({ products, onOpenReceipt }: ReportsViewProp
 
   return (
     <div className="reports-layout">
+      {feedback && (
+        <div className={`alert ${feedback.type === 'error' ? 'alert-error' : 'alert-success'}`}>
+          {feedback.text}
+        </div>
+      )}
       <div className="stats-grid">
         <div className="stat-card">
           <span>{isOwner ? 'Omzet Hari Ini' : 'Omzet Saya Hari Ini'}</span>
@@ -389,22 +403,34 @@ export default function ReportsView({ products, onOpenReceipt }: ReportsViewProp
                         <strong>{formatRupiah(tx.total_amount)}</strong>
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() =>
-                            onOpenReceipt({
-                              transaction: {
-                                ...tx,
-                                cashier_name:
-                                  tx.cashier?.full_name || profile?.full_name || 'Kasir',
-                              },
-                              items: tx.transaction_items || [],
-                            })
-                          }
-                        >
-                          <Receipt size={14} /> Lihat Struk
-                        </button>
+                        <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() =>
+                              onOpenReceipt({
+                                transaction: {
+                                  ...tx,
+                                  cashier_name:
+                                    tx.cashier?.full_name || profile?.full_name || 'Kasir',
+                                },
+                                items: tx.transaction_items || [],
+                              })
+                            }
+                          >
+                            <Receipt size={14} /> Lihat Struk
+                          </button>
+                          {isOwner && canReturnTx && (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => setReturnTarget(tx)}
+                              title="Retur / Void Transaksi (PIN Owner)"
+                            >
+                              <RotateCcw size={14} /> Retur
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -456,6 +482,32 @@ export default function ReportsView({ products, onOpenReceipt }: ReportsViewProp
           </div>
         )}
       </section>
+
+      {isOwner && (
+        <OpexProfitPanel
+          grossRevenue={summary.todayRevenue}
+          estimatedCogs={Math.max(0, summary.todayRevenue - summary.todayProfit)}
+          transactionCount={summary.todayCount}
+          storeName={settings.store_name}
+        />
+      )}
+
+      {returnTarget && (
+        <ReturnModal
+          transaction={returnTarget}
+          items={returnTarget.transaction_items || []}
+          expectedPin={settings.owner_pin || '123456'}
+          authorizedByName={profile?.full_name || 'Owner'}
+          onClose={() => setReturnTarget(null)}
+          onCompleted={(inv) => {
+            setFeedback({
+              type: 'success',
+              text: `Retur untuk ${inv} berhasil dicatat dan stok produk telah dipulihkan.`,
+            });
+            handleRefresh();
+          }}
+        />
+      )}
     </div>
   );
 }

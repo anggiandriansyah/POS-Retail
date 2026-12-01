@@ -1,12 +1,16 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, Edit2, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Barcode, Edit2, Plus, Search, Trash2 } from 'lucide-react';
+import { useAuth } from '../contexts/useAuth';
 import { useThemeLang } from '../contexts/useThemeLang';
 import { supabase } from '../lib/supabaseClient';
 import type { FeedbackMessage, Product } from '../types/pos';
 import { formatRupiah } from '../utils/format';
+import { canUseFeature } from '../utils/packageGate';
+import BarcodeLabelModal from './BarcodeLabelModal';
 import BarcodeScanner from './BarcodeScanner';
+import SupplierPurchaseManager from './SupplierPurchaseManager';
 
 interface ProductFormState {
   id: string | null;
@@ -17,6 +21,9 @@ interface ProductFormState {
   sell_price: string;
   stock: string;
   min_stock: string;
+  variants_text: string;
+  units_text: string;
+  wholesale_text: string;
 }
 
 const EMPTY_FORM: ProductFormState = {
@@ -28,7 +35,57 @@ const EMPTY_FORM: ProductFormState = {
   sell_price: '',
   stock: '',
   min_stock: '5',
+  variants_text: '',
+  units_text: '',
+  wholesale_text: '',
 };
+
+function parseVariantsInput(raw: string) {
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((entry, idx) => {
+      const [namePart, deltaPart] = entry.split(':').map((x) => x.trim());
+      return {
+        id: `var-${idx + 1}`,
+        name: namePart,
+        price_delta: Number(deltaPart) || 0,
+      };
+    })
+    .filter((v) => v.name.length > 0);
+}
+
+function parseUnitsInput(raw: string) {
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((entry, idx) => {
+      const [left, pricePart] = entry.split(':').map((x) => x.trim());
+      const [namePart, multPart] = (left || '').split('=').map((x) => x.trim());
+      const multiplier = Math.max(1, parseInt(multPart || '1', 10) || 1);
+      const price = Math.max(0, Number(pricePart) || 0);
+      return { id: `unit-${idx + 1}`, name: namePart, multiplier, price };
+    })
+    .filter((u) => u.name.length > 0 && u.price > 0);
+}
+
+function parseWholesaleInput(raw: string) {
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [qtyPart, pricePart] = entry.split(':').map((x) => x.trim());
+      return {
+        min_qty: Math.max(2, parseInt(qtyPart || '0', 10) || 0),
+        unit_price: Math.max(0, Number(pricePart) || 0),
+      };
+    })
+    .filter((t) => t.min_qty >= 2 && t.unit_price > 0)
+    .sort((a, b) => a.min_qty - b.min_qty);
+}
 
 export interface InventoryManagerProps {
   products: Product[];
@@ -39,8 +96,13 @@ export default function InventoryManager({
   products,
   onProductsChanged,
 }: InventoryManagerProps) {
+  const { profile } = useAuth();
   const { dict } = useThemeLang();
   void dict;
+  const canPrintBarcode = canUseFeature(profile, 'barcode_labels');
+  const canUseVariants = canUseFeature(profile, 'product_variants');
+  const canUseWholesale = canUseFeature(profile, 'multi_unit_wholesale');
+  const [labelProduct, setLabelProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -153,6 +215,13 @@ export default function InventoryManager({
       sell_price: Number(form.sell_price) || 0,
       stock: parseInt(form.stock, 10) || 0,
       min_stock: parseInt(form.min_stock, 10) || 5,
+      ...(canUseVariants ? { variants: parseVariantsInput(form.variants_text) } : {}),
+      ...(canUseWholesale
+        ? {
+            units: parseUnitsInput(form.units_text),
+            wholesale_tiers: parseWholesaleInput(form.wholesale_text),
+          }
+        : {}),
     };
 
     try {
@@ -223,6 +292,15 @@ export default function InventoryManager({
       sell_price: String(product.sell_price),
       stock: String(product.stock),
       min_stock: String(product.min_stock),
+      variants_text: (product.variants || [])
+        .map((v) => (v.price_delta ? `${v.name}:${v.price_delta}` : v.name))
+        .join(', '),
+      units_text: (product.units || [])
+        .map((u) => `${u.name}=${u.multiplier}:${u.price}`)
+        .join(', '),
+      wholesale_text: (product.wholesale_tiers || [])
+        .map((t) => `${t.min_qty}:${t.unit_price}`)
+        .join(', '),
     });
     setShowForm(true);
   }
@@ -439,6 +517,39 @@ export default function InventoryManager({
                   className="input"
                 />
               </label>
+              <label>
+                Varian Produk {canUseVariants ? '(Opsional)' : '(Gen Beta)'}
+                <input
+                  type="text"
+                  value={form.variants_text}
+                  onChange={(e) => setForm({ ...form, variants_text: e.target.value })}
+                  placeholder="Contoh: Original:0, Pedas:2000"
+                  className="input"
+                  disabled={!canUseVariants}
+                />
+              </label>
+              <label>
+                Multi-Satuan {canUseWholesale ? '(Opsional)' : '(Gen Gamma)'}
+                <input
+                  type="text"
+                  value={form.units_text}
+                  onChange={(e) => setForm({ ...form, units_text: e.target.value })}
+                  placeholder="Contoh: Pak=10:45000, Dus=24:100000"
+                  className="input"
+                  disabled={!canUseWholesale}
+                />
+              </label>
+              <label>
+                Harga Grosir Bertingkat {canUseWholesale ? '(Opsional)' : '(Gen Gamma)'}
+                <input
+                  type="text"
+                  value={form.wholesale_text}
+                  onChange={(e) => setForm({ ...form, wholesale_text: e.target.value })}
+                  placeholder="Contoh: 5:14000, 10:13000"
+                  className="input"
+                  disabled={!canUseWholesale}
+                />
+              </label>
             </div>
             <div className="form-actions">
               <button
@@ -504,6 +615,16 @@ export default function InventoryManager({
                     </td>
                     <td>
                       <div className="row-actions">
+                        {canPrintBarcode && (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            onClick={() => setLabelProduct(p)}
+                            title="Cetak Stiker Barcode & Label Rak"
+                          >
+                            <Barcode size={14} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="icon-btn"
@@ -548,6 +669,15 @@ export default function InventoryManager({
           </table>
         </div>
       </section>
+
+      <SupplierPurchaseManager
+        products={products}
+        onRefreshProducts={onProductsChanged}
+      />
+
+      {labelProduct && (
+        <BarcodeLabelModal product={labelProduct} onClose={() => setLabelProduct(null)} />
+      )}
     </div>
   );
 }

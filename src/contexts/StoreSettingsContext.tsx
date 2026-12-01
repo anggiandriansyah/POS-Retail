@@ -43,6 +43,17 @@ function normalizeStoreSettings(raw: Partial<StoreSettings> | null | undefined):
     phone,
     footer_note: footerNote,
     receipt_logo_url: receiptLogoUrl,
+    owner_pin:
+      typeof raw?.owner_pin === 'string' && raw.owner_pin.trim() ? raw.owner_pin.trim() : '123456',
+    midtrans_server_key:
+      typeof raw?.midtrans_server_key === 'string' && raw.midtrans_server_key.trim()
+        ? raw.midtrans_server_key.trim()
+        : null,
+    midtrans_client_key:
+      typeof raw?.midtrans_client_key === 'string' && raw.midtrans_client_key.trim()
+        ? raw.midtrans_client_key.trim()
+        : null,
+    midtrans_is_production: Boolean(raw?.midtrans_is_production),
     tax_enabled: taxEnabled,
     tax_rate: taxRate,
     updated_by: raw?.updated_by ?? null,

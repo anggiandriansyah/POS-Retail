@@ -5,9 +5,14 @@ import {
   CheckCircle2,
   Lock,
   Minus,
+  PauseCircle,
+  PlayCircle,
   Plus,
+  QrCode,
+  RefreshCw,
   Search,
   ShoppingCart,
+  Split,
   Trash2,
   WifiOff,
 } from 'lucide-react';
@@ -27,6 +32,7 @@ import {
   type TransactionItem,
 } from '../types/pos';
 import { formatRupiah, generateInvoiceNumber, formatErrorMessage } from '../utils/format';
+import { canUseFeature } from '../utils/packageGate';
 import { calculateOrderPricing } from '../utils/pricing';
 import {
   getOfflineQueue,
@@ -54,6 +60,10 @@ export default function PosCashier({
   const { dict } = useThemeLang();
   const pDict = dict.pos;
   const isOwner = isAdminRole(profile?.role);
+  const canHoldBill = canUseFeature(profile, 'hold_bill');
+  const canSplitPay = canUseFeature(profile, 'split_payment');
+  const canDynamicQris = canUseFeature(profile, 'dynamic_qris_pos');
+
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
@@ -65,6 +75,21 @@ export default function PosCashier({
   const [submitting, setSubmitting] = useState(false);
   const [offlineQueueCount, setOfflineQueueCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // Epik 2: Hold / Open Bill & Split Payment
+  const [heldBills, setHeldBills] = useState<Array<{ id: string; bill_name: string; items: CartItem[]; subtotal: number; created_at: string }>>([]);
+  const [showHeldModal, setShowHeldModal] = useState(false);
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [splitCashInput, setSplitCashInput] = useState('');
+
+  // Epik 7: Dynamic QRIS via Midtrans Core API
+  const [qrisModalData, setQrisModalData] = useState<{
+    orderId: string;
+    qrUrl: string | null;
+    qrString: string | null;
+    status: string;
+  } | null>(null);
+  const [qrisLoading, setQrisLoading] = useState(false);
 
   const handleManualSync = useCallback(async () => {
     if (!supabase) return;
@@ -97,6 +122,129 @@ export default function PosCashier({
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);
   }, [handleManualSync]);
+
+  useEffect(() => {
+    if (!canHoldBill || !supabase) return;
+    supabase
+      .from('held_bills')
+      .select('id, bill_name, items, subtotal, created_at')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!error && Array.isArray(data)) {
+          setHeldBills(
+            data.map((row) => ({
+              id: String(row.id),
+              bill_name: String(row.bill_name || 'Antrean'),
+              items: Array.isArray(row.items) ? (row.items as CartItem[]) : [],
+              subtotal: Number(row.subtotal || 0),
+              created_at: String(row.created_at || ''),
+            }))
+          );
+        }
+      });
+  }, [canHoldBill]);
+
+  async function handleHoldCurrentBill() {
+    if (cart.length === 0 || !canHoldBill) return;
+    const label = `Antrean #${heldBills.length + 1} (${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})`;
+    const newHeld = {
+      id: `hold-${Date.now()}`,
+      bill_name: label,
+      items: cart,
+      subtotal: pricing.totalAmount,
+      created_at: new Date().toISOString(),
+    };
+    if (supabase) {
+      const { data } = await supabase
+        .from('held_bills')
+        .insert({
+          bill_name: label,
+          cashier_id: profile?.id || null,
+          cashier_name: profile?.full_name || 'Kasir',
+          items: cart,
+          subtotal: pricing.totalAmount,
+        })
+        .select('id')
+        .maybeSingle();
+      if (data?.id) newHeld.id = String(data.id);
+    }
+    setHeldBills((prev) => [newHeld, ...prev]);
+    setCart([]);
+    setFeedback({ type: 'success', text: `Keranjang disimpan sementara sebagai "${label}".` });
+  }
+
+  async function handleRestoreHeldBill(billId: string) {
+    const found = heldBills.find((b) => b.id === billId);
+    if (!found) return;
+    setCart(found.items);
+    setHeldBills((prev) => prev.filter((b) => b.id !== billId));
+    setShowHeldModal(false);
+    if (supabase && !billId.startsWith('hold-')) {
+      await supabase.from('held_bills').delete().eq('id', billId);
+    }
+    setFeedback({ type: 'success', text: `Antrean "${found.bill_name}" dimuat kembali ke keranjang.` });
+  }
+
+  async function handleCreateDynamicQris() {
+    if (!canDynamicQris || !settings.midtrans_server_key || cart.length === 0) return;
+    setQrisLoading(true);
+    setFeedback(null);
+    const orderId = generateInvoiceNumber();
+    try {
+      const res = await fetch('/api/pos/qris-dynamic', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId,
+          grossAmount: totalAmount,
+          serverKey: settings.midtrans_server_key,
+          isProduction: Boolean(settings.midtrans_is_production),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Gagal membuat QRIS Dinamis.');
+      }
+      setQrisModalData({
+        orderId: data.orderId || orderId,
+        qrUrl: data.qrUrl || null,
+        qrString: data.qrString || null,
+        status: data.transactionStatus || 'pending',
+      });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Gagal membuat QRIS Dinamis.' });
+    } finally {
+      setQrisLoading(false);
+    }
+  }
+
+  async function handleCheckDynamicQrisStatus() {
+    if (!qrisModalData || !settings.midtrans_server_key) return;
+    setQrisLoading(true);
+    try {
+      const res = await fetch('/api/pos/qris-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: qrisModalData.orderId,
+          serverKey: settings.midtrans_server_key,
+          isProduction: Boolean(settings.midtrans_is_production),
+        }),
+      });
+      const data = await res.json();
+      if (data.isPaid) {
+        setQrisModalData(null);
+        await handleCheckout();
+      } else {
+        setQrisModalData((prev) => (prev ? { ...prev, status: data.transactionStatus || 'pending' } : null));
+        setFeedback({ type: 'error', text: `Status QRIS masih "${data.transactionStatus || 'pending'}". Pembeli belum menyelesaikan scan.` });
+      }
+    } catch (err) {
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Gagal mengecek status QRIS.' });
+    } finally {
+      setQrisLoading(false);
+    }
+  }
 
   const applyTax = applyTaxOverride ?? Boolean(settings.tax_enabled);
 
@@ -155,6 +303,47 @@ export default function PosCashier({
     );
   }
 
+  function resolveCartPrice(
+    product: Product,
+    qty: number,
+    variantName?: string,
+    unitName?: string
+  ): number {
+    const unit = product.units?.find((u) => u.name === unitName);
+    const variant = product.variants?.find((v) => v.name === variantName);
+    const variantDelta = variant?.price_delta || 0;
+    if (unit) {
+      return Math.max(0, unit.price + variantDelta);
+    }
+    const tiers = (product.wholesale_tiers || [])
+      .slice()
+      .sort((a, b) => b.min_qty - a.min_qty);
+    const matchedTier = tiers.find((t) => qty >= t.min_qty);
+    const base = matchedTier ? matchedTier.unit_price : product.sell_price;
+    return Math.max(0, base + variantDelta);
+  }
+
+  function updateItemOption(
+    productId: string,
+    variantName: string | undefined,
+    unitName: string | undefined
+  ) {
+    const sourceProduct = products.find((p) => p.id === productId);
+    if (!sourceProduct) return;
+    setCart((prev) =>
+      prev.map((item) => {
+        if (item.id !== productId) return item;
+        const nextPrice = resolveCartPrice(sourceProduct, item.qty, variantName, unitName);
+        return {
+          ...item,
+          sell_price: nextPrice,
+          ...(variantName !== undefined ? { selected_variant: variantName } : {}),
+          ...(unitName !== undefined ? { selected_unit: unitName } : {}),
+        } as CartItem;
+      })
+    );
+  }
+
   function addToCart(product: Product) {
     if (product.stock <= 0) {
       setFeedback({ type: 'error', text: `Stok "${product.name}" habis!` });
@@ -171,13 +360,26 @@ export default function PosCashier({
           });
           return prev;
         }
+        const nextQty = existing.qty + 1;
+        const ext = existing as CartItem & { selected_variant?: string; selected_unit?: string };
+        const nextPrice = resolveCartPrice(product, nextQty, ext.selected_variant, ext.selected_unit);
         setFeedback({ type: 'success', text: `+1 ${product.name}` });
         return prev.map((item) =>
-          item.id === product.id ? { ...item, qty: item.qty + 1 } : item
+          item.id === product.id ? { ...item, qty: nextQty, sell_price: nextPrice } : item
         );
       }
+      const defaultVariant = product.variants?.[0]?.name;
+      const initialPrice = resolveCartPrice(product, 1, defaultVariant, undefined);
       setFeedback({ type: 'success', text: `Ditambahkan: ${product.name}` });
-      return [...prev, { ...product, qty: 1 }];
+      return [
+        ...prev,
+        {
+          ...product,
+          qty: 1,
+          sell_price: initialPrice,
+          ...(defaultVariant ? { selected_variant: defaultVariant } : {}),
+        } as CartItem,
+      ];
     });
   }
 
@@ -196,6 +398,7 @@ export default function PosCashier({
   }
 
   function updateQty(productId: string, delta: number) {
+    const sourceProduct = products.find((p) => p.id === productId);
     setCart((prev) =>
       prev
         .map((item) => {
@@ -208,7 +411,11 @@ export default function PosCashier({
             });
             return item;
           }
-          return { ...item, qty: nextQty };
+          const ext = item as CartItem & { selected_variant?: string; selected_unit?: string };
+          const nextPrice = sourceProduct
+            ? resolveCartPrice(sourceProduct, Math.max(1, nextQty), ext.selected_variant, ext.selected_unit)
+            : item.sell_price;
+          return { ...item, qty: nextQty, sell_price: nextPrice };
         })
         .filter((item) => item.qty > 0)
     );
@@ -483,15 +690,35 @@ export default function PosCashier({
             <h2>
               <ShoppingCart size={20} /> Keranjang ({cart.reduce((s, i) => s + i.qty, 0)})
             </h2>
-            {cart.length > 0 && (
-              <button
-                type="button"
-                className="btn-text-danger"
-                onClick={() => setCart([])}
-              >
-                Kosongkan
-              </button>
-            )}
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              {canHoldBill && heldBills.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setShowHeldModal(true)}
+                >
+                  <PlayCircle size={14} /> Antrean ({heldBills.length})
+                </button>
+              )}
+              {canHoldBill && cart.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={handleHoldCurrentBill}
+                >
+                  <PauseCircle size={14} /> Tahan Nota
+                </button>
+              )}
+              {cart.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-text-danger btn-sm"
+                  onClick={() => setCart([])}
+                >
+                  Kosongkan
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="cart-list">
@@ -548,6 +775,54 @@ export default function PosCashier({
                         </button>
                       </div>
                     </div>
+                    {((item.variants && item.variants.length > 0) ||
+                      (item.units && item.units.length > 0)) && (
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {item.variants && item.variants.length > 0 && (
+                          <select
+                            className="input"
+                            style={{ flex: 1, minWidth: 100, padding: '3px 6px', fontSize: '0.78rem' }}
+                            value={(item as CartItem & { selected_variant?: string }).selected_variant || ''}
+                            onChange={(e) =>
+                              updateItemOption(
+                                item.id,
+                                e.target.value,
+                                (item as CartItem & { selected_unit?: string }).selected_unit
+                              )
+                            }
+                            aria-label={`Varian ${item.name}`}
+                          >
+                            {item.variants.map((v) => (
+                              <option key={v.id} value={v.name}>
+                                Varian: {v.name} {v.price_delta ? `(+${formatRupiah(v.price_delta)})` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {item.units && item.units.length > 0 && (
+                          <select
+                            className="input"
+                            style={{ flex: 1, minWidth: 100, padding: '3px 6px', fontSize: '0.78rem' }}
+                            value={(item as CartItem & { selected_unit?: string }).selected_unit || ''}
+                            onChange={(e) =>
+                              updateItemOption(
+                                item.id,
+                                (item as CartItem & { selected_variant?: string }).selected_variant,
+                                e.target.value
+                              )
+                            }
+                            aria-label={`Satuan ${item.name}`}
+                          >
+                            <option value="">Satuan: Ecer (1x)</option>
+                            {item.units.map((u) => (
+                              <option key={u.id} value={u.name}>
+                                {u.name} ({u.multiplier}x - {formatRupiah(u.price)})
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    )}
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       <span className="muted-text" style={{ fontSize: '0.78rem', minWidth: 80, display: 'flex', alignItems: 'center', gap: 4 }}>
                         {!isOwner && (
@@ -713,7 +988,46 @@ export default function PosCashier({
                   {method.toUpperCase()}
                 </button>
               ))}
+              {canSplitPay && cart.length > 0 && (
+                <button
+                  type="button"
+                  className={`chip ${splitEnabled ? 'active' : ''}`}
+                  onClick={() => setSplitEnabled((prev) => !prev)}
+                >
+                  <Split size={13} /> Split Pay
+                </button>
+              )}
             </div>
+
+            {splitEnabled && canSplitPay && cart.length > 0 && (
+              <div className="cash-section" style={{ marginBottom: '10px' }}>
+                <label>
+                  Nominal Tunai (Split), Sisa {formatRupiah(Math.max(0, totalAmount - (Number(splitCashInput) || 0)))} via QRIS/Transfer
+                  <input
+                    type="number"
+                    min="0"
+                    max={totalAmount}
+                    value={splitCashInput}
+                    onChange={(e) => setSplitCashInput(e.target.value)}
+                    placeholder="Nominal tunai sebagian..."
+                    className="input"
+                  />
+                </label>
+              </div>
+            )}
+
+            {paymentMethod === 'qris' && canDynamicQris && settings.midtrans_server_key && cart.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                style={{ marginBottom: '10px', width: '100%' }}
+                onClick={handleCreateDynamicQris}
+                disabled={qrisLoading || !activeShift}
+              >
+                <QrCode size={15} />
+                <span>{qrisLoading ? 'Membuat QRIS...' : 'Tampilkan QRIS Dinamis (Auto-Lunas)'}</span>
+              </button>
+            )}
 
             {paymentMethod === 'cash' && (
               <div className="cash-section">
@@ -772,6 +1086,57 @@ export default function PosCashier({
           </div>
         </div>
       </div>
+
+      {showHeldModal && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setShowHeldModal(false)}>
+          <div className="modal-card" style={{ maxWidth: '480px', width: '100%' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Daftar Antrean Nota Tersimpan</h3>
+            {heldBills.length === 0 ? (
+              <p className="muted-text">Tidak ada antrean tersimpan.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {heldBills.map((bill) => (
+                  <div key={bill.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: '8px' }}>
+                    <div>
+                      <strong>{bill.bill_name}</strong>
+                      <div className="muted-text" style={{ fontSize: '0.8rem' }}>
+                        {bill.items.length} item • {formatRupiah(bill.subtotal)}
+                      </div>
+                    </div>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => handleRestoreHeldBill(bill.id)}>
+                      <PlayCircle size={14} /> Muat
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {qrisModalData && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setQrisModalData(null)}>
+          <div className="modal-card" style={{ maxWidth: '420px', width: '100%', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Scan QRIS Dinamis Midtrans</h3>
+            <p className="muted-text" style={{ fontSize: '0.85rem' }}>
+              Order #{qrisModalData.orderId} • Total: <strong>{formatRupiah(totalAmount)}</strong>
+            </p>
+            {qrisModalData.qrUrl ? (
+              <img src={qrisModalData.qrUrl} alt="QRIS Dinamis" width={220} height={220} style={{ margin: '10px auto', borderRadius: '8px', border: '1px solid var(--border)' }} />
+            ) : (
+              <p className="muted-text">QRIS aktif (status: {qrisModalData.status})</p>
+            )}
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '14px' }}>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setQrisModalData(null)}>
+                Tutup
+              </button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={handleCheckDynamicQrisStatus} disabled={qrisLoading}>
+                <RefreshCw size={14} /> {qrisLoading ? 'Mengecek...' : 'Cek Status Pembayaran'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

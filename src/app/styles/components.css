@@ -362,7 +362,22 @@
 .btn-text-danger {
   background: transparent;
   color: var(--danger);
-  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.btn-text-danger:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--danger);
 }
 
 .icon-btn {

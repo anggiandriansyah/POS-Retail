@@ -49,8 +49,8 @@ const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 });
 
 describe('Unit Tests - src/utils/format.ts', () => {
-  it('APP_VERSION should be 1.8.1 (Hotfix Release v1.8.1)', () => {
-    assert.equal(APP_VERSION, '1.8.1');
+  it('APP_VERSION should be 1.9.0 (Sprint 10 Retail Suite v1.9.0)', () => {
+    assert.equal(APP_VERSION, '1.9.0');
   });
 
   it('STORE_INFO provides non-placeholder ALPHOS defaults', () => {
