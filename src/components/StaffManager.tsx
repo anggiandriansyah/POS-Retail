@@ -52,10 +52,12 @@ export default function StaffManager() {
   const [password, setPassword] = useState('');
   const [creating, setCreating] = useState(false);
 
+  const currentUserId = user?.id;
+
   const loadProfiles = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchProfiles(user?.id);
+      const data = await fetchProfiles(currentUserId);
       setProfiles(data);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -63,7 +65,7 @@ export default function StaffManager() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [currentUserId]);
 
   useEffect(() => {
     let cancelled = false;

@@ -3,10 +3,8 @@
 import { useEffect, useState } from 'react';
 import {
   X,
-  Upload,
   CheckCircle2,
   AlertCircle,
-  QrCode,
   Mail,
   ArrowRight,
   CreditCard,
@@ -16,6 +14,7 @@ import type { PackageTier, SubscriptionRegistration } from '../utils/subscriptio
 import { saveLocalRegistration } from '../utils/subscriptionStorage';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useThemeLang } from '../contexts/useThemeLang';
+import TermsAndPrivacyModal, { TERMS_VERSION } from './TermsAndPrivacyModal';
 
 interface RegistrationModalProps {
   initialTier: PackageTier;
@@ -63,8 +62,9 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
   const [phone, setPhone] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successReg, setSuccessReg] = useState<SubscriptionRegistration | null>(null);
 
@@ -81,34 +81,21 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose, submitting]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      setErrorMsg(isEn ? 'File format must be an image (JPG, PNG, or WebP).' : 'Format berkas harus berupa gambar (JPG, PNG, atau WebP).');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg(isEn ? 'Maximum image size is 5 MB.' : 'Ukuran gambar maksimal 5 MB.');
-      return;
-    }
-
-    setErrorMsg('');
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      setProofPreview(ev.target?.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
     if (!fullName.trim() || !storeName.trim() || !email.trim() || !phone.trim() || !username.trim() || !password) {
       setErrorMsg(isEn ? 'Please fill out all registration fields.' : 'Mohon lengkapi seluruh kolom formulir pendaftaran.');
+      return;
+    }
+
+    if (!termsAccepted) {
+      setErrorMsg(
+        isEn
+          ? 'You must read and agree to the Terms & Conditions and Privacy Policy to continue.'
+          : 'Anda wajib membaca dan menyetujui Syarat & Ketentuan serta Kebijakan Privasi untuk melanjutkan pendaftaran.'
+      );
       return;
     }
 
@@ -153,6 +140,9 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
               status: 'PENDING_APPROVAL',
               verification_token: orderId,
               is_verified: false,
+              terms_accepted: true,
+              terms_version: TERMS_VERSION,
+              terms_accepted_at: new Date().toISOString(),
             });
           } catch (dbErr) {
             console.warn('Supabase insert registration warning:', dbErr);
@@ -198,6 +188,9 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
           status: 'PENDING_APPROVAL',
           verification_token: orderId,
           is_verified: false,
+          terms_accepted: true,
+          terms_version: TERMS_VERSION,
+          terms_accepted_at: new Date().toISOString(),
           created_at: new Date().toISOString(),
         };
         saveLocalRegistration(newRegistration);
@@ -229,12 +222,15 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
         package_tier: tier,
         amount: currentTierInfo.amount,
         payment_method: isFree ? 'free' : 'qris',
-        payment_proof_url: proofPreview,
+        payment_proof_url: null,
         status: isAutoApproved ? 'APPROVED' : 'PENDING_APPROVAL',
         verification_token: token,
         is_verified: isAutoApproved,
         verified_at: isAutoApproved ? new Date().toISOString() : null,
         approved_at: isAutoApproved ? new Date().toISOString() : null,
+        terms_accepted: true,
+        terms_version: TERMS_VERSION,
+        terms_accepted_at: new Date().toISOString(),
         created_at: new Date().toISOString(),
       };
 
@@ -249,7 +245,9 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
             p_phone: newRegistration.phone,
             p_username: newRegistration.username,
             p_package_tier: newRegistration.package_tier,
-            p_payment_proof: proofPreview ? 'Uploaded' : null,
+            p_payment_proof: null,
+            p_terms_accepted: true,
+            p_terms_version: TERMS_VERSION,
           });
         } catch (supabaseErr) {
           console.warn('Supabase registration sync warning:', supabaseErr);
@@ -686,8 +684,34 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
               </div>
             )}
 
+            {/* Mandatory Terms & Privacy Gate */}
+            <div className="terms-consent-box">
+              <label className="terms-consent-label">
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => {
+                    setTermsAccepted(e.target.checked);
+                    if (e.target.checked && errorMsg) setErrorMsg('');
+                  }}
+                  disabled={submitting}
+                />
+                <span>
+                  {isEn ? 'I have read and agree to the ' : 'Saya telah membaca dan menyetujui '}
+                  <button
+                    type="button"
+                    className="terms-inline-link"
+                    onClick={() => setShowTermsModal(true)}
+                  >
+                    {isEn ? 'Terms & Conditions and Privacy Policy' : 'Syarat & Ketentuan serta Kebijakan Privasi'}
+                  </button>
+                  {isEn ? ' of ALPHOS by AlphaGen.' : ' ALPHOS by AlphaGen.'}
+                </span>
+              </label>
+            </div>
+
             {/* Action Buttons */}
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '24px' }}>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px' }}>
               <button
                 type="button"
                 onClick={onClose}
@@ -705,13 +729,13 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !termsAccepted}
                 className="btn btn-primary"
                 style={{
                   padding: '10px 22px',
                   fontSize: '13px',
                   fontWeight: 700,
-                  cursor: submitting ? 'wait' : 'pointer',
+                  cursor: submitting ? 'wait' : !termsAccepted ? 'not-allowed' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -734,6 +758,16 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
           </form>
         )}
       </div>
+
+      <TermsAndPrivacyModal
+        isOpen={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        onAccept={() => {
+          setTermsAccepted(true);
+          if (errorMsg) setErrorMsg('');
+        }}
+        isEn={isEn}
+      />
     </div>
   );
 }

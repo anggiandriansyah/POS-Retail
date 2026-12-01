@@ -1,9 +1,9 @@
-# ALPHOS • Smart Retail Operating System (`v1.7.0`)
+# ALPHOS • Smart Retail Operating System (`v1.8.0`)
 > **PT ALPHAGEN ECOSYSTEM**  
 > *Sistem Kasir, Inventaris & Manajemen Retail Pintar Generasi 2.0 B2B Multi-Tenant Ecosystem*
 
-[![Production Status](https://img.shields.io/badge/Production-Live%20v1.7.0-emerald.svg)](https://alphos-smartpos.vercel.app/)
-[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.7.0-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
+[![Production Status](https://img.shields.io/badge/Production-Live%20v1.8.0-emerald.svg)](https://alphos-smartpos.vercel.app/)
+[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.8.0-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
 [![License](https://img.shields.io/badge/License-Proprietary-purple.svg)](https://alphagen.co.id)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript%205-3178C6.svg)](https://www.typescriptlang.org/)
 [![Framework](https://img.shields.io/badge/Framework-Next.js%2016-black.svg)](https://nextjs.org/)
@@ -15,33 +15,28 @@
 
 | Lingkungan | URL Akses | Branch | Versi Sistem | Status Basis Data (Supabase) |
 |:---|:---|:---:|:---:|:---|
-| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.7.0` | `sbtzajhgchpcdscrwtha` (Singapore) |
-| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.7.0` | `tcbhaiyhtndnqgatysmh` (Singapore) |
+| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.8.0` | `sbtzajhgchpcdscrwtha` (Singapore) |
+| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.8.0` | `tcbhaiyhtndnqgatysmh` (Singapore) |
 
 ---
 
-## 📌 Ringkasan Rilis v1.7.0 (Sprint 8)
-Rilis **`v1.7.0`** menghadirkan penguatan arsitektur keamanan tingkat ritel (Single Device Policy & Inactivity Timeout), integrasi Payment Gateway resmi Midtrans (White-Label QRIS Dinamis & Virtual Account), pengerasan layout antarmuka mobile multi-viewport, serta isolasi keamanan fitur email transaksional:
+## 📌 Ringkasan Rilis v1.8.0 (Sprint 9)
+Rilis **`v1.8.0`** menghadirkan kepatuhan hukum penuh (*Legal Compliance Shield*), onboarding toko baru, kustomisasi struk kasir berjenjang, serta modularisasi kode berstandar profesional:
 
-1. **Single Device Policy & Centralized Session Guard (Epik 4):**
-   * **Blokir Login Ganda:** Satu akun kasir/owner hanya boleh aktif di 1 perangkat. Percobaan login kedua di perangkat lain langsung ditolak dengan pesan kesalahan standar:  
-     `Akun sedang aktif digunakan di perangkat lain. Silakan keluar dari perangkat tersebut terlebih dahulu atau hubungi Owner.`
-   * **Inactivity Timeout (30 Menit):** Pemantau aktivitas diam otomatis mengeksekusi logout dan melepaskan sesi dari database jika tidak ada interaksi selama 30 menit.
-   * **Periodic Heartbeat (2 Menit):** Detak aktivitas berkala menjaga sinkronisasi status aktif ke Supabase, dengan toleransi kedaluwarsa sesi (*stale session*) jika perangkat dimatikan paksa.
-   * **Owner Reset:** Owner toko dan Superadmin memiliki wewenang mereset sesi kasir yang tertinggal via RPC `owner_reset_device_session`.
+1. **Mandatory Syarat & Ketentuan + Audit Trail Hukum (Epik 1 & 2):**
+   * Kotak persetujuan S&K dan Kebijakan Privasi UU PDP No. 27/2022 wajib dicentang pada seluruh pintu registrasi (*Gen Alpha Free*, *Gen Beta*, *Gen Gamma*, serta tab *Sign Up* & *Claim Owner* di portal login).
+   * Modal pembaca S&K interaktif (`TermsAndPrivacyModal.tsx`) dengan tombol persetujuan instan.
+   * Audit trail permanen (`terms_accepted`, `terms_version`, `terms_accepted_at`) di Supabase (`v2_0_5_terms_and_conditions.sql`) beserta validasi RPC sisi server.
 
-2. **Midtrans Payment Gateway White-Label Integration (Epik 3):**
-   * Integrasi Midtrans Snap untuk pembayaran paket langganan *Gen Beta* (Rp 20.000) dan *Gen Gamma* (Rp 30.000).
-   * Seluruh teks antarmuka disesuaikan menjadi *white-label*: *Pembayaran Otomatis Online (Diproses resmi & aman terverifikasi Bank Indonesia)*.
-   * Penyediaan akun Owner secara instan di Supabase Auth saat transaksi terverifikasi.
-   * Penanganan tabrakan antarmuka tombol WhatsApp dan backdrop modal registrasi.
+2. **Welcome Onboarding Guide Toko Baru (Epik 3):**
+   * Checklist interaktif 3 langkah awal (*Atur Profil Toko, Tambah Produk Pertama, Uji Coba Kasir*) dengan progress bar untuk mempercepat adaptasi Owner baru.
 
-3. **Mobile UX Polish & Universal Safe Area Hardening (Epik 5):**
-   * Penataan ulang layout login dan landing page pada layar sentuh ponsel dan tablet.
-   * Pencegahan pemotongan teks (*zero viewport clipping*) dan kepatuhan kontras WCAG AA.
+3. **Logo Struk Kustom & Template Disclaimer Struk (Epik 4):**
+   * Owner toko pada paket berbayar (*Gen Beta* & *Gen Gamma*) dapat mengunggah **Logo Struk Kustom** (maks. 2 MB, *auto-resize* otomatis ke ukuran ideal thermal `384 × 120 px`) dan memilih template catatan kaki/disclaimer struk.
+   * Pada paket Free (*Gen Alpha*), fitur ganti logo struk **terkunci (`disabled`)** dan struk menampilkan identitas standar dengan watermark *"Powered by ALPHOS Smart POS"*.
 
-4. **Isolasi Keamanan Email Transaksional:**
-   * Fitur email transaksional dilindungi penuh di balik feature flag development; zero email pribadi bocor ke production.
+4. **Codebase Modularization & Zero-Warning Quality Floor:**
+   * Pemecahan `globals.css` ke 6 modul CSS per domain (`src/app/styles/`), pembersihan *dead code* legacy, serta `0 warnings, 0 errors` pada `oxlint` dan `tsc --noEmit`.
 
 ---
 
@@ -49,6 +44,7 @@ Rilis **`v1.7.0`** menghadirkan penguatan arsitektur keamanan tingkat ritel (Sin
 
 | Versi | Tag Git | Tanggal Rilis | Fokus Fitur & Deskripsi Perubahan |
 |:---:|:---:|:---:|:---|
+| **v1.8.0** | `v1.8.0` | 01 Des 2026 | **Sprint 9 — Legal Compliance, Onboarding & Receipt Branding:** Mandatory S&K di semua alur registrasi, Audit Trail DB `v2_0_5`, Welcome Onboarding Guide, Template Disclaimer & Custom Logo Struk (terkunci untuk Free), modularisasi CSS/komponen, serta Draft UI Software Updates. |
 | **v1.7.0** | `v1.7.0` | 29 Nov 2026 | **Sprint 8 — Single Device Policy, Midtrans White-Label & Mobile UX:** Single Device Session Policy terpusat di Supabase, Inactivity Timeout 30 menit, Heartbeat 2 menit, integrasi Midtrans Snap white-label, mobile safe area polish, isolasi fitur email. |
 | **v1.6.0** | `v1.6.0` | 28 Nov 2026 | **Sprint 7 — B2B Subscriptions & Superadmin Hub:** 3 tier paket langganan merchant, verifikasi bukti bayar QRIS, ATM POS simulator, comparison matrix, native Supabase superadmin seeding. |
 | **v1.5.1** | `v1.5.1` | 26 Nov 2026 | **Sprint 6 — Hotfix & Subscription Research:** Perbaikan Google Auth session sync, PRD model bisnis langganan 3 tiers, pembersihan layout footer. |

@@ -104,7 +104,11 @@ export async function createSnapTransaction(params: CreateSnapTransactionParams)
       name: (item.name || 'Langganan ALPHOS POS').substring(0, 45),
     })),
     callbacks: {
-      finish: params.finishUrl || 'https://alphos-smartpos-dev.vercel.app/verify-account?status=success',
+      finish:
+        params.finishUrl ||
+        (IS_PRODUCTION
+          ? 'https://alphos-smartpos.vercel.app/verify-account?status=success'
+          : 'https://alphos-smartpos-dev.vercel.app/verify-account?status=success'),
     },
   };
 

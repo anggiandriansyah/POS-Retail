@@ -19,6 +19,7 @@ import type { FeedbackMessage } from '../types/pos';
 import { APP_VERSION, STORE_INFO } from '../utils/format';
 import AlphosLogo from './AlphosLogo';
 import ThemeLangToggles from './ThemeLangToggles';
+import TermsAndPrivacyModal from './TermsAndPrivacyModal';
 
 function GoogleLogo() {
   return (
@@ -49,7 +50,8 @@ type LoginMode = 'login' | 'signup' | 'claim_owner';
 
 export default function LoginPage() {
   const { hasOwner, authError, signIn, signUp, signInWithGoogle, claimFirstOwner } = useAuth();
-  const { dict, theme } = useThemeLang();
+  const { dict, theme, lang } = useThemeLang();
+  const isEn = lang === 'en';
   const t = dict.login;
   const logoVariant = theme === 'dark' ? 'horizontal' : 'light';
 
@@ -61,6 +63,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
   const [storeName, setStoreName] = useState<string>(STORE_INFO.name);
@@ -147,6 +151,15 @@ export default function LoginPage() {
         setFeedback({ type: 'error', text: t.errPasswordMismatch });
         return;
       }
+      if (!termsAccepted) {
+        setFeedback({
+          type: 'error',
+          text: isEn
+            ? 'You must read and agree to the Terms & Conditions and Privacy Policy before signing up.'
+            : 'Anda wajib membaca dan menyetujui Syarat & Ketentuan serta Kebijakan Privasi sebelum mendaftar.',
+        });
+        return;
+      }
 
       setSubmitting(true);
       try {
@@ -180,6 +193,15 @@ export default function LoginPage() {
     }
     if (password.length < 6) {
       setFeedback({ type: 'error', text: t.errPasswordLength });
+      return;
+    }
+    if (!termsAccepted) {
+      setFeedback({
+        type: 'error',
+        text: isEn
+          ? 'You must read and agree to the Terms & Conditions and Privacy Policy before claiming ownership.'
+          : 'Anda wajib membaca dan menyetujui Syarat & Ketentuan serta Kebijakan Privasi sebelum mendaftar.',
+      });
       return;
     }
 
@@ -451,7 +473,40 @@ export default function LoginPage() {
               </label>
             )}
 
-            <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+            {(activeMode === 'signup' || activeMode === 'claim_owner') && (
+              <div className="terms-consent-box">
+                <label className="terms-consent-label">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(e) => {
+                      setTermsAccepted(e.target.checked);
+                      if (e.target.checked && feedback?.type === 'error') {
+                        setFeedback(null);
+                      }
+                    }}
+                    disabled={submitting}
+                  />
+                  <span>
+                    {isEn ? 'I have read and agree to the ' : 'Saya telah membaca dan menyetujui '}
+                    <button
+                      type="button"
+                      className="terms-inline-link"
+                      onClick={() => setShowTermsModal(true)}
+                    >
+                      {isEn ? 'Terms & Conditions and Privacy Policy' : 'Syarat & Ketentuan serta Kebijakan Privasi'}
+                    </button>
+                    {isEn ? ' of ALPHOS by AlphaGen.' : ' ALPHOS by AlphaGen.'}
+                  </span>
+                </label>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg"
+              disabled={submitting || ((activeMode === 'signup' || activeMode === 'claim_owner') && !termsAccepted)}
+            >
               {activeMode === 'claim_owner' ? (
                 <>
                   <ShieldCheck size={18} />
@@ -476,6 +531,16 @@ export default function LoginPage() {
           </p>
         </section>
       </div>
+
+      <TermsAndPrivacyModal
+        isOpen={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        onAccept={() => {
+          setTermsAccepted(true);
+          if (feedback?.type === 'error') setFeedback(null);
+        }}
+        isEn={isEn}
+      />
     </div>
   );
 }

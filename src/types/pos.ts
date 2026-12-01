@@ -24,6 +24,7 @@ export interface StoreSettings {
   address: string;
   phone: string;
   footer_note: string;
+  receipt_logo_url?: string | null;
   tax_enabled: boolean;
   tax_rate: number;
   updated_by?: string | null;
@@ -59,6 +60,10 @@ export interface Profile {
   owner_id?: string | null;
   created_by?: string | null;
   is_active?: boolean;
+  subscription_tier?: 'gen_alpha' | 'gen_beta' | 'gen_gamma' | string | null;
+  terms_accepted?: boolean;
+  terms_version?: string | null;
+  terms_accepted_at?: string | null;
   active_device_id?: string | null;
   active_device_name?: string | null;
   active_session_token?: string | null;

@@ -30,6 +30,7 @@ import { isAdminRole, type Product, type ReceiptModalData } from '../types/pos';
 import { APP_VERSION, STORE_INFO, formatErrorMessage } from '../utils/format';
 import AlphosLogo from './AlphosLogo';
 import LoginPage from './LoginPage';
+import OnboardingGuide from './OnboardingGuide';
 import ThemeLangToggles from './ThemeLangToggles';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -72,8 +73,9 @@ async function queryProducts(): Promise<{ data: Product[]; error: string }> {
 export function AuthenticatedAppContent() {
   const { session, profile, activeShift, loading: authLoading, signOut } = useAuth();
   const { settings } = useStoreSettings();
-  const { dict, theme } = useThemeLang();
+  const { dict, lang, theme } = useThemeLang();
   const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [hasOpenedPos, setHasOpenedPos] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [error, setError] = useState('');
@@ -393,6 +395,22 @@ export function AuthenticatedAppContent() {
 
       <main className={`main-content ${receiptData ? 'no-print' : ''}`}>
         {error && <div className="alert alert-error">{error}</div>}
+
+        {isOwner && (
+          <OnboardingGuide
+            userId={profile?.id}
+            hasCustomStoreName={
+              Boolean(settings.store_name && settings.store_name !== STORE_INFO.name)
+            }
+            productsCount={products.length}
+            hasOpenedPos={hasOpenedPos || currentTab === 'pos'}
+            isEn={lang === 'en'}
+            onNavigate={(tabId) => {
+              if (tabId === 'pos') setHasOpenedPos(true);
+              setActiveTab(tabId);
+            }}
+          />
+        )}
 
         {loadingProducts && products.length === 0 ? (
           <div className="card">

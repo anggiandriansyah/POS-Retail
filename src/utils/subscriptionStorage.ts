@@ -1,5 +1,3 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-
 export type PackageTier = 'gen_alpha' | 'gen_beta' | 'gen_gamma';
 export type RegistrationStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
 
@@ -20,6 +18,9 @@ export interface SubscriptionRegistration {
   is_verified: boolean;
   verified_at?: string | null;
   approved_at?: string | null;
+  terms_accepted?: boolean;
+  terms_version?: string;
+  terms_accepted_at?: string | null;
   created_at: string;
 }
 

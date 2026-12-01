@@ -13,7 +13,6 @@ import {
   ArrowRight,
   Sparkles,
   Store,
-  HelpCircle,
   FileCheck2,
   Lock,
   Coffee,
@@ -22,147 +21,21 @@ import {
   Laptop,
   Printer,
   ScanBarcode,
-  Search,
-  ShoppingCart,
-  AlertCircle,
-  Clock,
-  CheckCircle2,
-  XCircle,
 } from 'lucide-react';
 import AlphosLogo from './AlphosLogo';
 import ThemeLangToggles from './ThemeLangToggles';
 import RegistrationModal from './RegistrationModal';
+import { ShieldBadge, DeviceGraphic } from './landing/PricingGraphics';
+import { InteractivePosPreview } from './landing/InteractivePosPreview';
 import type { PackageTier } from '../utils/subscriptionStorage';
 import { useThemeLang } from '../contexts/useThemeLang';
 
-function ShieldBadge({
-  variant,
-  topText,
-  bottomText,
-}: {
-  variant: 'emerald' | 'blue' | 'red';
-  topText: string;
-  bottomText: string;
-}) {
-  return (
-    <div className={`landing-shield-wrapper shield-wrapper-${variant}`}>
-      <svg
-        className="landing-shield-svg"
-        viewBox="0 0 84 88"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="shieldGradRed" x1="0" y1="0" x2="84" y2="88" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#EF4444" />
-            <stop offset="100%" stopColor="#DC2626" />
-          </linearGradient>
-          <filter id="shieldDropRed" x="-10%" y="-10%" width="130%" height="135%">
-            <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="rgba(220, 38, 38, 0.4)" />
-          </filter>
-        </defs>
-
-        {variant === 'red' ? (
-          <path
-            d="M 12 4 H 72 C 78 4 82 8 82 14 V 42 C 82 66 45 84 42 85 C 39 84 2 66 2 42 V 14 C 2 8 6 4 12 4 Z"
-            fill="url(#shieldGradRed)"
-            filter="url(#shieldDropRed)"
-          />
-        ) : variant === 'emerald' ? (
-          <path
-            d="M 12 4 H 72 C 78 4 82 8 82 14 V 42 C 82 66 45 84 42 85 C 39 84 2 66 2 42 V 14 C 2 8 6 4 12 4 Z"
-            fill="var(--surface)"
-            stroke="var(--price-emerald)"
-            strokeWidth="2.8"
-            strokeLinejoin="round"
-          />
-        ) : (
-          <path
-            d="M 12 4 H 72 C 78 4 82 8 82 14 V 42 C 82 66 45 84 42 85 C 39 84 2 66 2 42 V 14 C 2 8 6 4 12 4 Z"
-            fill="var(--surface)"
-            stroke="var(--price-blue)"
-            strokeWidth="2.8"
-            strokeLinejoin="round"
-          />
-        )}
-      </svg>
-
-      <div className="landing-shield-content">
-        <span className="shield-top-text">{topText}</span>
-        <span className="shield-bottom-text">{bottomText}</span>
-      </div>
-    </div>
-  );
-}
-
-function DeviceGraphic({ type }: { type: 'alpha' | 'beta' | 'gamma' }) {
-  if (type === 'alpha') {
-    return (
-      <svg width="48" height="48" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect x="15" y="4" width="26" height="48" rx="6" fill="var(--surface)" stroke="var(--price-emerald)" strokeWidth="2.4" />
-        <rect x="18" y="10" width="20" height="34" rx="3" fill="var(--price-emerald-soft)" />
-        <line x1="21" y1="7" x2="35" y2="7" stroke="var(--price-emerald)" strokeWidth="2" strokeLinecap="round" />
-        <rect x="20" y="13" width="16" height="3" rx="1.5" fill="var(--price-emerald)" />
-        <rect x="20" y="18" width="12" height="2" rx="1" fill="var(--price-emerald)" fillOpacity="0.6" />
-        <rect x="20" y="22" width="16" height="2" rx="1" fill="var(--price-emerald)" fillOpacity="0.4" />
-        <rect x="20" y="26" width="10" height="2" rx="1" fill="var(--price-emerald)" fillOpacity="0.4" />
-        <line x1="16" y1="33" x2="40" y2="33" stroke="var(--price-emerald)" strokeWidth="1.8" strokeDasharray="2 1" />
-        <line x1="22" y1="36" x2="22" y2="41" stroke="var(--price-emerald)" strokeWidth="1.5" strokeLinecap="round" />
-        <line x1="25" y1="36" x2="25" y2="41" stroke="var(--price-emerald)" strokeWidth="2" strokeLinecap="round" />
-        <line x1="29" y1="36" x2="29" y2="41" stroke="var(--price-emerald)" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="33" y1="36" x2="33" y2="41" stroke="var(--price-emerald)" strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="28" cy="48" r="1.5" fill="var(--price-emerald)" />
-      </svg>
-    );
-  }
-  if (type === 'beta') {
-    return (
-      <svg width="48" height="48" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M14 50H42" stroke="var(--price-blue)" strokeWidth="2.8" strokeLinecap="round" />
-        <path d="M22 39L19 49H37L34 39" stroke="var(--price-blue)" strokeWidth="2.4" strokeLinejoin="round" fill="var(--price-blue-soft)" />
-        <rect x="6" y="8" width="44" height="31" rx="5" fill="var(--surface)" stroke="var(--price-blue)" strokeWidth="2.4" />
-        <rect x="10" y="12" width="36" height="23" rx="3" fill="var(--price-blue-soft)" />
-        <rect x="13" y="15" width="18" height="3" rx="1.5" fill="var(--price-blue)" />
-        <rect x="13" y="20" width="13" height="2" rx="1" fill="var(--price-blue)" fillOpacity="0.6" />
-        <rect x="13" y="24" width="16" height="2" rx="1" fill="var(--price-blue)" fillOpacity="0.4" />
-        <rect x="13" y="28" width="10" height="2" rx="1" fill="var(--price-blue)" fillOpacity="0.4" />
-        <rect x="33" y="15" width="10" height="15" rx="2" fill="var(--surface)" stroke="var(--price-blue)" strokeWidth="1.2" />
-        <line x1="35" y1="18" x2="41" y2="18" stroke="var(--price-blue)" strokeWidth="1.2" />
-        <circle cx="36" cy="22" r="1" fill="var(--price-blue)" />
-        <circle cx="40" cy="22" r="1" fill="var(--price-blue)" />
-        <circle cx="36" cy="26" r="1" fill="var(--price-blue)" />
-        <circle cx="40" cy="26" r="1" fill="var(--price-blue)" />
-      </svg>
-    );
-  }
-  return (
-    <svg width="48" height="48" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M20 10V3H36V10" fill="var(--surface)" stroke="var(--price-red)" strokeWidth="1.8" strokeLinejoin="round" />
-      <line x1="23" y1="5.5" x2="33" y2="5.5" stroke="var(--price-red)" strokeWidth="1.2" strokeDasharray="1.5 1" />
-      <line x1="23" y1="8" x2="31" y2="8" stroke="var(--price-red)" strokeWidth="1.2" strokeDasharray="1.5 1" />
-      <rect x="12" y="8" width="32" height="44" rx="6" fill="var(--surface)" stroke="var(--price-red)" strokeWidth="2.4" />
-      <rect x="16" y="12" width="24" height="18" rx="3" fill="var(--price-red-soft)" />
-      <rect x="19" y="15" width="14" height="3" rx="1.5" fill="var(--price-red)" />
-      <rect x="19" y="20" width="18" height="2" rx="1" fill="var(--price-red)" fillOpacity="0.6" />
-      <rect x="19" y="24" width="11" height="2" rx="1" fill="var(--price-red)" fillOpacity="0.4" />
-      <path d="M34 16C36 17.5 36 20.5 34 22" stroke="var(--price-red)" strokeWidth="1.4" strokeLinecap="round" />
-      <rect x="17" y="33" width="5" height="3.5" rx="1" fill="var(--price-red)" fillOpacity="0.8" />
-      <rect x="25.5" y="33" width="5" height="3.5" rx="1" fill="var(--price-red)" fillOpacity="0.8" />
-      <rect x="34" y="33" width="5" height="3.5" rx="1" fill="var(--price-red)" fillOpacity="0.8" />
-      <rect x="17" y="39" width="5" height="3.5" rx="1" fill="var(--price-red)" fillOpacity="0.8" />
-      <rect x="25.5" y="39" width="5" height="3.5" rx="1" fill="var(--price-red)" fillOpacity="0.8" />
-      <rect x="34" y="39" width="5" height="3.5" rx="1" fill="var(--price-red)" fillOpacity="0.8" />
-      <line x1="20" y1="47" x2="36" y2="47" stroke="var(--price-red)" strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
-  );
-}
+const CURRENT_YEAR = new Date().getFullYear();
 
 export default function LandingPage() {
   const { theme, dict, lang } = useThemeLang();
   const l = dict.landing;
   const [selectedTier, setSelectedTier] = useState<PackageTier | null>(null);
-  const [activePreviewTab, setActivePreviewTab] = useState<'pos' | 'stock' | 'shift'>('pos');
 
   // Typewriter effect state
   const operationalValues = useMemo(() => [
@@ -466,285 +339,13 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Interactive POS Workstation Preview Section (ATM Moka & Square) */}
-        <section id="simulasi" className="landing-section">
-          <div className="landing-container">
-            <div className="landing-section-header">
-              <h2 className="landing-section-title">{l.previewTitle}</h2>
-              <p className="landing-section-subtitle">{l.previewSubtitle}</p>
-            </div>
-
-            <div className="landing-preview-wrap">
-              {/* Tab Navigation */}
-              <div className="landing-preview-tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activePreviewTab === 'pos'}
-                  className={`landing-preview-tab-btn ${activePreviewTab === 'pos' ? 'active' : ''}`}
-                  onClick={() => setActivePreviewTab('pos')}
-                >
-                  <ShoppingCart size={17} />
-                  <span>{l.previewTabPos}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activePreviewTab === 'stock'}
-                  className={`landing-preview-tab-btn ${activePreviewTab === 'stock' ? 'active' : ''}`}
-                  onClick={() => setActivePreviewTab('stock')}
-                >
-                  <Boxes size={17} />
-                  <span>{l.previewTabStock}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activePreviewTab === 'shift'}
-                  className={`landing-preview-tab-btn ${activePreviewTab === 'shift' ? 'active' : ''}`}
-                  onClick={() => setActivePreviewTab('shift')}
-                >
-                  <Clock size={17} />
-                  <span>{l.previewTabShift}</span>
-                </button>
-              </div>
-
-              {/* Mockup Terminal Top Bar */}
-              <div className="landing-mock-header">
-                <div className="landing-mock-store">
-                  <Store size={16} className="text-primary" />
-                  <span>Toko Ritel & Kafe Sumber Berkah • Outlet 01</span>
-                </div>
-                <div className="landing-mock-status">
-                  <span className="landing-status-pill status-emerald">
-                    <CheckCircle2 size={12} />
-                    <span>Kasir Aktif: Budi (Shift Pagi)</span>
-                  </span>
-                  <span className="landing-status-pill status-emerald">
-                    <WifiOff size={12} />
-                    <span>Offline Ready (PWA Cache)</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Tab 1: Terminal Kasir Kilat */}
-              {activePreviewTab === 'pos' && (
-                <div className="landing-pos-layout">
-                  <div className="landing-pos-catalog">
-                    <div className="landing-pos-searchbar">
-                      <Search size={16} />
-                      <span>Ketik nama produk atau scan barcode (e.g. 8991234567)...</span>
-                    </div>
-
-                    <div className="landing-pos-pills">
-                      <span className="landing-pos-pill active">Semua (180 SKU)</span>
-                      <span className="landing-pos-pill">Sembako</span>
-                      <span className="landing-pos-pill">Minuman</span>
-                      <span className="landing-pos-pill">Snack</span>
-                      <span className="landing-pos-pill">Perawatan</span>
-                    </div>
-
-                    <div className="landing-pos-item-grid">
-                      <div className="landing-pos-item-card">
-                        <span className="landing-pos-item-name">Minyak Goreng 2L Pouch</span>
-                        <span className="landing-pos-item-sku">SKU: MYK-002 • Stok: 48</span>
-                        <span className="landing-pos-item-price">Rp 34.000</span>
-                      </div>
-                      <div className="landing-pos-item-card">
-                        <span className="landing-pos-item-name">Beras Premium Pandan 5kg</span>
-                        <span className="landing-pos-item-sku">SKU: BRS-005 • Stok: 24</span>
-                        <span className="landing-pos-item-price">Rp 68.000</span>
-                      </div>
-                      <div className="landing-pos-item-card">
-                        <span className="landing-pos-item-name">Kopi Susu Gula Aren 250ml</span>
-                        <span className="landing-pos-item-sku">SKU: KOP-001 • Stok: 35</span>
-                        <span className="landing-pos-item-price">Rp 18.000</span>
-                      </div>
-                      <div className="landing-pos-item-card">
-                        <span className="landing-pos-item-name">Air Mineral Botol 600ml</span>
-                        <span className="landing-pos-item-sku">SKU: AIR-001 • Stok: 120</span>
-                        <span className="landing-pos-item-price">Rp 4.000</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="landing-pos-cart">
-                    <div className="landing-pos-cart-header">
-                      <span>Keranjang Transaksi</span>
-                      <span className="text-primary">3 Barang</span>
-                    </div>
-
-                    <div className="landing-pos-cart-list">
-                      <div className="landing-pos-cart-row">
-                        <div>
-                          <div><strong>1x</strong> Minyak Goreng 2L</div>
-                          <small className="text-muted">@ Rp 34.000</small>
-                        </div>
-                        <strong>Rp 34.000</strong>
-                      </div>
-                      <div className="landing-pos-cart-row">
-                        <div>
-                          <div><strong>2x</strong> Kopi Susu Gula Aren</div>
-                          <small className="text-muted">@ Rp 18.000</small>
-                        </div>
-                        <strong>Rp 36.000</strong>
-                      </div>
-                    </div>
-
-                    <div className="landing-pos-cart-totals">
-                      <div className="landing-pos-total-row">
-                        <span>Subtotal (DPP)</span>
-                        <span>Rp 70.000</span>
-                      </div>
-                      <div className="landing-pos-total-row">
-                        <span>Diskon Member Toko</span>
-                        <span className="text-success">- Rp 0</span>
-                      </div>
-                      <div className="landing-pos-total-row landing-pos-grand-total">
-                        <span>Total Tagihan</span>
-                        <span className="text-primary">Rp 70.000</span>
-                      </div>
-                    </div>
-
-                    <div className="landing-pos-pay-btns">
-                      <button type="button" className="landing-btn-cash">
-                        <Zap size={14} />
-                        <span>Tunai (Uang Pas)</span>
-                      </button>
-                      <button type="button" className="landing-btn-qris">
-                        <ScanBarcode size={14} />
-                        <span>QRIS Dinamis</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 2: Manajemen Stok Real-Time */}
-              {activePreviewTab === 'stock' && (
-                <div className="landing-stock-layout">
-                  <table className="landing-stock-table">
-                    <thead>
-                      <tr>
-                        <th>Kode SKU / Nama Barang</th>
-                        <th>Kategori</th>
-                        <th>Sisa Stok Fisik</th>
-                        <th>Batas Minimum</th>
-                        <th>Status Inventori</th>
-                        <th>Tindakan Operasional</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>
-                          <strong>BRS-005</strong>: Beras Premium Pandan 5kg
-                        </td>
-                        <td>Sembako</td>
-                        <td><strong>3 Sak</strong></td>
-                        <td>5 Sak</td>
-                        <td>
-                          <span className="landing-status-pill status-amber">
-                            <AlertCircle size={12} />
-                            <span>Stok Menipis</span>
-                          </span>
-                        </td>
-                        <td>
-                          <span className="text-primary" style={{ fontWeight: 600 }}>Kirim PO ke Supplier</span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>MYK-002</strong>: Minyak Goreng 2L Pouch
-                        </td>
-                        <td>Sembako</td>
-                        <td><strong>48 Pouch</strong></td>
-                        <td>10 Pouch</td>
-                        <td>
-                          <span className="landing-status-pill status-emerald">
-                            <CheckCircle2 size={12} />
-                            <span>Stok Aman</span>
-                          </span>
-                        </td>
-                        <td>
-                          <span className="text-muted">Cukup untuk 14 hari</span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>SSU-100</strong>: Susu UHT Cokelat 1 Liter
-                        </td>
-                        <td>Minuman</td>
-                        <td><strong>0 Kotak</strong></td>
-                        <td>12 Kotak</td>
-                        <td>
-                          <span className="landing-status-pill status-red">
-                            <XCircle size={12} />
-                            <span>Habis Total</span>
-                          </span>
-                        </td>
-                        <td>
-                          <span className="text-danger" style={{ fontWeight: 600 }}>Tarik dari Gudang Sentral</span>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {/* Tab 3: Rekonsiliasi Kas Laci (Zero Discrepancy) */}
-              {activePreviewTab === 'shift' && (
-                <div className="landing-shift-layout">
-                  <div className="landing-shift-panel">
-                    <h4>Rekonsiliasi Laci Kasir (Shift Pagi)</h4>
-                    <div className="landing-shift-line">
-                      <span>Modal Awal Kas Laci Toko</span>
-                      <strong>Rp 200.000</strong>
-                    </div>
-                    <div className="landing-shift-line">
-                      <span>Total Penjualan Tunai Bersih</span>
-                      <strong className="text-success">+ Rp 1.450.000</strong>
-                    </div>
-                    <div className="landing-shift-line">
-                      <span>Total Transaksi QRIS Dinamis (Masuk Rekening)</span>
-                      <strong className="text-primary">Rp 820.000</strong>
-                    </div>
-                    <div className="landing-shift-line">
-                      <span>Kas Kecil Keluar (Petty Cash: Pembelian Plastik Toko)</span>
-                      <strong className="text-danger">- Rp 50.000</strong>
-                    </div>
-                    <div className="landing-shift-line" style={{ borderBottom: '2px solid var(--border)', paddingTop: '6px' }}>
-                      <span><strong>Total Uang Tunai Seharusnya di Laci</strong></span>
-                      <strong>Rp 1.600.000</strong>
-                    </div>
-                    <div className="landing-shift-line">
-                      <span>Hitungan Fisik Uang Laci oleh Kasir</span>
-                      <strong>Rp 1.600.000</strong>
-                    </div>
-
-                    <div className="landing-shift-zero-diff">
-                      <CheckCircle2 size={18} />
-                      <span>Audit Sempurna: Selisih Kas = Rp 0 (100% Cocok)</span>
-                    </div>
-                  </div>
-
-                  <div className="landing-shift-panel">
-                    <h4>Keamanan & Catatan Audit Shift</h4>
-                    <p style={{ fontSize: '0.86rem', color: 'var(--muted)', margin: 0, lineHeight: 1.5 }}>
-                      Setiap pergantian kasir tercatat dalam <em>immutable audit log</em>. Tidak ada kasir yang dapat mengubah nota setelah shift ditutup tanpa otorisasi PIN Owner toko.
-                    </p>
-                    <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <div className="landing-status-pill status-emerald" style={{ width: 'fit-content' }}>
-                        <Lock size={12} />
-                        <span>Single-Device Terminal Lock: Terminal POS-01 Terverifikasi</span>
-                      </div>
-                      <small className="text-muted">Laporan shift otomatis terkirim ke WhatsApp & Dashboard Owner.</small>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
+        <InteractivePosPreview
+          title={l.previewTitle}
+          subtitle={l.previewSubtitle}
+          tabPosLabel={l.previewTabPos}
+          tabStockLabel={l.previewTabStock}
+          tabShiftLabel={l.previewTabShift}
+        />
 
         {/* Pricing Packages Section */}
         <section id="paket" className="landing-section">
@@ -1150,7 +751,7 @@ export default function LandingPage() {
 
         <div className="landing-footer-bottom">
           <div className="landing-container landing-footer-bottom-inner">
-            <span>&copy; {new Date().getFullYear()} {l.footerRights}</span>
+            <span>&copy; {CURRENT_YEAR} {l.footerRights}</span>
             <span className="landing-footer-security-pill">{l.footerSecurityBadge}</span>
             <span>{l.footerVersion}</span>
           </div>

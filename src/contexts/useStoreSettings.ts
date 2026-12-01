@@ -12,6 +12,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   address: STORE_INFO.address,
   phone: STORE_INFO.phone,
   footer_note: STORE_INFO.footerNote,
+  receipt_logo_url: null,
   tax_enabled: false,
   tax_rate: 0,
 };

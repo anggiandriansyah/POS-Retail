@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { CheckCircle2, AlertCircle, ArrowRight, Store, ShieldCheck, Mail } from 'lucide-react';
+import { CheckCircle2, AlertCircle, ArrowRight, Mail } from 'lucide-react';
 import AlphosLogo from '../../components/AlphosLogo';
 import { verifyAccountByToken, getLocalRegistrations, type SubscriptionRegistration } from '../../utils/subscriptionStorage';
 
