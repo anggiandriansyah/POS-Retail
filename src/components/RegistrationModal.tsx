@@ -237,6 +237,32 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
       saveLocalRegistration(newRegistration);
 
       if (isSupabaseConfigured && supabase) {
+        if (isFree) {
+          try {
+            const { error: authErr } = await supabase.auth.signUp({
+              email: newRegistration.email,
+              password,
+              options: {
+                data: {
+                  full_name: newRegistration.full_name,
+                  username: newRegistration.username,
+                  store_name: newRegistration.store_name,
+                  role: 'owner',
+                  subscription_tier: 'gen_alpha',
+                  terms_accepted: true,
+                  terms_version: TERMS_VERSION,
+                  terms_accepted_at: newRegistration.terms_accepted_at,
+                },
+              },
+            });
+            if (authErr && !authErr.message.toLowerCase().includes('already registered')) {
+              console.warn('Supabase free signup warning:', authErr.message);
+            }
+          } catch (authSignUpErr) {
+            console.warn('Supabase free signup exception:', authSignUpErr);
+          }
+        }
+
         try {
           await supabase.rpc('submit_subscription_registration', {
             p_full_name: newRegistration.full_name,

@@ -1,9 +1,9 @@
-# ALPHOS • Smart Retail Operating System (`v1.8.0`)
+# ALPHOS • Smart Retail Operating System (`v1.8.1`)
 > **PT ALPHAGEN ECOSYSTEM**  
 > *Sistem Kasir, Inventaris & Manajemen Retail Pintar Generasi 2.0 B2B Multi-Tenant Ecosystem*
 
-[![Production Status](https://img.shields.io/badge/Production-Live%20v1.8.0-emerald.svg)](https://alphos-smartpos.vercel.app/)
-[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.8.0-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
+[![Production Status](https://img.shields.io/badge/Production-Live%20v1.8.1-emerald.svg)](https://alphos-smartpos.vercel.app/)
+[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.8.1-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
 [![License](https://img.shields.io/badge/License-Proprietary-purple.svg)](https://alphagen.co.id)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript%205-3178C6.svg)](https://www.typescriptlang.org/)
 [![Framework](https://img.shields.io/badge/Framework-Next.js%2016-black.svg)](https://nextjs.org/)
@@ -15,8 +15,8 @@
 
 | Lingkungan | URL Akses | Branch | Versi Sistem | Status Basis Data (Supabase) |
 |:---|:---|:---:|:---:|:---|
-| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.8.0` | `sbtzajhgchpcdscrwtha` (Singapore) |
-| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.8.0` | `tcbhaiyhtndnqgatysmh` (Singapore) |
+| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.8.1` | `sbtzajhgchpcdscrwtha` (Singapore) |
+| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.8.1` | `tcbhaiyhtndnqgatysmh` (Singapore) |
 
 ---
 
@@ -44,6 +44,7 @@ Rilis **`v1.8.0`** menghadirkan kepatuhan hukum penuh (*Legal Compliance Shield*
 
 | Versi | Tag Git | Tanggal Rilis | Fokus Fitur & Deskripsi Perubahan |
 |:---:|:---:|:---:|:---|
+| **v1.8.1** | `v1.8.1` | 01 Des 2026 | **Hotfix — Superadmin Midtrans Guard & Free Signup Auth Sync:** Mengunci tombol Setujui pada order Midtrans yang belum *settlement*, sinkronisasi tabel `subscription_registrations` dari Supabase (`v2_0_6`), serta pembuatan akun Supabase Auth otomatis pada pendaftaran paket Free (`gen_alpha`). |
 | **v1.8.0** | `v1.8.0` | 01 Des 2026 | **Sprint 9 — Legal Compliance, Onboarding & Receipt Branding:** Mandatory S&K di semua alur registrasi, Audit Trail DB `v2_0_5`, Welcome Onboarding Guide, Template Disclaimer & Custom Logo Struk (terkunci untuk Free), modularisasi CSS/komponen, serta Draft UI Software Updates. |
 | **v1.7.0** | `v1.7.0` | 29 Nov 2026 | **Sprint 8 — Single Device Policy, Midtrans White-Label & Mobile UX:** Single Device Session Policy terpusat di Supabase, Inactivity Timeout 30 menit, Heartbeat 2 menit, integrasi Midtrans Snap white-label, mobile safe area polish, isolasi fitur email. |
 | **v1.6.0** | `v1.6.0` | 28 Nov 2026 | **Sprint 7 — B2B Subscriptions & Superadmin Hub:** 3 tier paket langganan merchant, verifikasi bukti bayar QRIS, ATM POS simulator, comparison matrix, native Supabase superadmin seeding. |
