@@ -6,6 +6,7 @@ import { formatRupiah } from '../utils/format';
 import ThemeLangToggles from './ThemeLangToggles';
 import { AlphosLogo } from './AlphosLogo';
 import { useThemeLang } from '../contexts/useThemeLang';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import {
   Store,
   ShieldCheck,
@@ -185,6 +186,9 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
     tier: string;
   } | null>(null);
 
+  const isPendingMidtransPayment = (r: SubscriptionRegistration) =>
+    r.payment_method === 'midtrans_snap' && !r.is_verified && r.status === 'PENDING_APPROVAL';
+
   useEffect(() => {
     try {
       if (typeof window !== 'undefined' && localStorage.getItem('alphos_sprint5_signed_off') === 'true') {
@@ -194,10 +198,32 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
     } catch {
       // ignore storage access errors
     }
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('subscription_registrations')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .then(({ data, error }) => {
+          if (error || !Array.isArray(data)) return;
+          const localList = getLocalRegistrations();
+          const mergedMap = new Map<string, SubscriptionRegistration>();
+          for (const row of data as SubscriptionRegistration[]) {
+            mergedMap.set(row.verification_token || row.id, row);
+          }
+          for (const localRow of localList) {
+            const key = localRow.verification_token || localRow.id;
+            if (!mergedMap.has(key)) {
+              mergedMap.set(key, localRow);
+            }
+          }
+          setRegistrations(Array.from(mergedMap.values()));
+        });
+    }
   }, []);
 
   const pendingRegsCount = useMemo(() => {
-    return registrations.filter(r => r.status === 'PENDING_APPROVAL').length;
+    return registrations.filter(r => r.status === 'PENDING_APPROVAL' && !isPendingMidtransPayment(r)).length;
   }, [registrations]);
 
   const filteredRegistrations = useMemo(() => {
@@ -212,30 +238,59 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
     });
   }, [registrations, searchQuery, regFilter]);
 
-  const handleApproveReg = (reg: SubscriptionRegistration) => {
-    const res = approveLocalRegistration(reg.id);
-    if (res.success && res.registration) {
-      setRegistrations(getLocalRegistrations());
-      setApprovedNotification({
-        storeName: reg.store_name,
-        email: reg.email,
-        token: res.registration.verification_token,
-        tier: reg.package_tier,
-      });
-      setActionSuccessMessage(`Pendaftaran ${reg.store_name} (${reg.package_tier.toUpperCase()}) disetujui! Notifikasi email dikirim via PT AlphaGen Info.`);
-      setTimeout(() => setActionSuccessMessage(''), 5000);
+  const handleApproveReg = async (reg: SubscriptionRegistration) => {
+    if (isPendingMidtransPayment(reg)) {
+      setActionSuccessMessage('Order Midtrans ini belum berstatus settlement/lunas sehingga tidak dapat disetujui manual.');
+      setTimeout(() => setActionSuccessMessage(''), 4000);
+      return;
     }
+
+    const res = approveLocalRegistration(reg.id);
+    if (isSupabaseConfigured && supabase) {
+      await supabase
+        .from('subscription_registrations')
+        .update({ status: 'APPROVED', approved_at: new Date().toISOString() })
+        .eq('id', reg.id);
+    }
+
+    const updatedToken = res.registration?.verification_token || reg.verification_token;
+    setRegistrations((prev) =>
+      prev.map((item) =>
+        item.id === reg.id ? { ...item, status: 'APPROVED', approved_at: new Date().toISOString() } : item
+      )
+    );
+    setApprovedNotification({
+      storeName: reg.store_name,
+      email: reg.email,
+      token: updatedToken,
+      tier: reg.package_tier,
+    });
+    setActionSuccessMessage(`Pendaftaran ${reg.store_name} (${reg.package_tier.toUpperCase()}) disetujui!`);
+    setTimeout(() => setActionSuccessMessage(''), 5000);
   };
 
-  const handleRejectReg = (reg: SubscriptionRegistration) => {
-    const reason = prompt('Masukkan alasan penolakan pembayaran/pendaftaran:', 'Bukti pembayaran QRIS tidak sesuai/tidak terbaca.');
+  const handleRejectReg = async (reg: SubscriptionRegistration) => {
+    const defaultReason = isPendingMidtransPayment(reg)
+      ? 'Dibatalkan admin karena pembayaran Midtrans belum diselesaikan.'
+      : 'Bukti pembayaran QRIS tidak sesuai/tidak terbaca.';
+    const reason = prompt('Masukkan alasan pembatalan/penolakan:', defaultReason);
     if (reason === null) return;
-    const updated = rejectLocalRegistration(reg.id, reason);
-    if (updated) {
-      setRegistrations(getLocalRegistrations());
-      setActionSuccessMessage(`Pendaftaran ${reg.store_name} telah ditolak.`);
-      setTimeout(() => setActionSuccessMessage(''), 4000);
+
+    rejectLocalRegistration(reg.id, reason);
+    if (isSupabaseConfigured && supabase) {
+      await supabase
+        .from('subscription_registrations')
+        .update({ status: 'REJECTED', rejection_reason: reason })
+        .eq('id', reg.id);
     }
+
+    setRegistrations((prev) =>
+      prev.map((item) =>
+        item.id === reg.id ? { ...item, status: 'REJECTED', rejection_reason: reason } : item
+      )
+    );
+    setActionSuccessMessage(`Pendaftaran ${reg.store_name} telah dibatalkan/ditolak.`);
+    setTimeout(() => setActionSuccessMessage(''), 4000);
   };
 
   // Metrics
@@ -789,6 +844,10 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
                               <Eye size={13} />
                               <span>Lihat Bukti QRIS</span>
                             </button>
+                          ) : r.payment_method === 'midtrans_snap' ? (
+                            <span className="muted-text" style={{ fontSize: '0.78rem' }}>
+                              {r.is_verified ? 'Lunas via Midtrans' : 'Otomatis via Midtrans'}
+                            </span>
                           ) : (
                             <span className="muted-text" style={{ fontSize: '0.78rem' }}>Tanpa Berkas</span>
                           )}
@@ -803,7 +862,13 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
                                 : 'badge-danger'
                             }`}
                           >
-                            {r.status === 'APPROVED' ? 'Disetujui' : r.status === 'PENDING_APPROVAL' ? 'Menunggu Approval' : 'Ditolak'}
+                            {r.status === 'APPROVED'
+                              ? 'Disetujui'
+                              : isPendingMidtransPayment(r)
+                              ? 'Menunggu Pembayaran'
+                              : r.status === 'PENDING_APPROVAL'
+                              ? 'Menunggu Approval'
+                              : 'Ditolak'}
                           </span>
                         </td>
                         <td>
@@ -818,26 +883,28 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
                           )}
                         </td>
                         <td style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'inline-flex', gap: '6px' }}>
+                          <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
                             {r.status === 'PENDING_APPROVAL' && (
                               <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleApproveReg(r)}
-                                  className="btn btn-primary btn-sm"
-                                  title="Setujui pendaftaran dan kirim email aktivasi"
-                                >
-                                  <Check size={13} />
-                                  <span>Setujui</span>
-                                </button>
+                                {!isPendingMidtransPayment(r) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApproveReg(r)}
+                                    className="btn btn-primary btn-sm"
+                                    title="Setujui pendaftaran dan kirim email aktivasi"
+                                  >
+                                    <Check size={13} />
+                                    <span>Setujui</span>
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => handleRejectReg(r)}
                                   className="btn btn-danger btn-sm"
-                                  title="Tolak pendaftaran"
+                                  title={isPendingMidtransPayment(r) ? 'Batalkan order yang belum dibayar' : 'Tolak pendaftaran'}
                                 >
                                   <X size={13} />
-                                  <span>Tolak</span>
+                                  <span>{isPendingMidtransPayment(r) ? 'Batalkan' : 'Tolak'}</span>
                                 </button>
                               </>
                             )}
