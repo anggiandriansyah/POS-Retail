@@ -1,0 +1,110 @@
+# Panduan Pengguna (User Manual) ALPHOS SmartPOS - Sprint 10 (Target Rilis `v1.9.0`)
+
+Dokumen ini adalah panduan operasional resmi untuk seluruh fitur baru pada **Sprint 10 (Retail Suite - 8 Epik)** di **ALPHOS SmartPOS**.
+
+---
+
+## Ringkasan Akses Paket (Epik 1: Package Feature Gate)
+
+ALPHOS mengelompokkan fitur berdasarkan paket langganan toko (`subscription_tier`):
+
+| Fitur Sprint 10 | Gen Alpha (Free) | Gen Beta | Gen Gamma / Superadmin |
+| --- | :---: | :---: | :---: |
+| **Custom Logo Struk** | Terkunci | Aktif | Aktif |
+| **Tahan / Hold Bill (Open Bill)** | Terkunci | Aktif | Aktif |
+| **Varian Produk** | Terkunci | Aktif | Aktif |
+| **Split Payment (Tunai + QRIS/Transfer)** | Terkunci | Terkunci | Aktif |
+| **Retur / Void Transaksi + PIN Owner 6 Digit** | Terkunci | Terkunci | Aktif |
+| **Multi-Satuan (Ecer/Pak/Dus) & Harga Grosir Bertingkat** | Terkunci | Terkunci | Aktif |
+| **Manajemen Supplier, PO Kulakan & HPP Otomatis** | Terkunci | Terkunci | Aktif |
+| **Generator & Cetak Label Harga/Barcode** | Terkunci | Terkunci | Aktif |
+| **QRIS Dinamis Kasir (Midtrans Core API - Skema A)** | Terkunci | Terkunci | Aktif |
+| **Biaya Operasional (Opex) & Laba Rugi Bersih** | Terkunci | Terkunci | Aktif |
+
+---
+
+## 1. Pengaturan PIN Otorisasi Owner & QRIS Dinamis Toko (Epik 1 & Epik 7)
+
+**Lokasi Menu:** `Pengaturan Toko`
+
+1. **PIN Otorisasi Owner (6 Digit):**
+   - Masukkan 6 digit angka pada kolom **PIN Otorisasi Owner (6 Digit)** (default awal: `123456`).
+   - PIN ini wajib dimasukkan saat kasir atau admin melakukan **Retur / Void Transaksi** agar stok & omzet tetap aman.
+2. **QRIS Dinamis Kasir (Midtrans Core API - Skema A / BYO Key):** *(Khusus Gen Gamma)*
+   - Centang **Mode Production** jika menggunakan akun Midtrans Live (biarkan tidak tercentang untuk Sandbox).
+   - Isi **Midtrans Server Key** dan **Midtrans Client Key** milik toko Anda.
+   - Klik **Simpan Pengaturan**. Dana QRIS pelanggan akan langsung masuk ke rekening Midtrans milik toko Anda sendiri.
+
+---
+
+## 2. Kasir POS: Tahan Bill, Split Payment, Varian/Grosir & QRIS Dinamis (Epik 2, 4, 7)
+
+**Lokasi Menu:** `Kasir (POS)`
+
+### A. Tahan / Hold Bill & Panggil Ulang (Gen Beta+)
+1. Tambahkan produk ke keranjang seperti biasa.
+2. Klik tombol **Tahan / Hold Bill**, lalu isi nama/catatan bill (contoh: `Meja 4 - Budi` atau `Ibu Ani ambil nanti`).
+3. Keranjang akan dikosongkan dan bill tersimpan ke daftar **Bill Tertahan**.
+4. Untuk melanjutkan pembayaran, buka daftar **Bill Tertahan** dan klik **Lanjutkan** pada bill yang diinginkan (atau **Hapus** jika batal).
+
+### B. Varian, Multi-Satuan & Harga Grosir Otomatis (Epik 4)
+- Jika produk memiliki **Varian** atau **Multi-Satuan**, dropdown pemilih **Varian** dan **Satuan** (`Ecer / Pak / Dus`) akan muncul langsung di baris item keranjang.
+- Jika produk memiliki **Harga Grosir Bertingkat**, saat jumlah (`qty`) item di keranjang mencapai batas minimum grosir (`min_qty`), harga satuan otomatis menyesuaikan ke tarif grosir.
+
+### C. Split Payment (Gen Gamma)
+1. Aktifkan opsi **Split Bayar** di panel pembayaran.
+2. Masukkan nominal pembayaran pertama (**Tunai**) dan metode pelunasan kedua (**QRIS** atau **Transfer**).
+3. Selesaikan transaksi; sistem mencatat metode gabungan pada riwayat & struk.
+
+### D. QRIS Dinamis Kasir (Gen Gamma)
+1. Pilih metode pembayaran **QRIS** pada total belanja (pastikan kredensial Midtrans toko sudah diisi di `Pengaturan Toko`).
+2. Sistem memanggil endpoint `/api/pos/qris-dynamic` dan menampilkan kode QRIS dinamis sesuai nominal persis tagihan.
+3. Pelanggan melakukan scan; kasir dapat menekan **Cek Status QRIS** (`/api/pos/qris-status`) untuk verifikasi otomatis sebelum transaksi diselesaikan.
+
+---
+
+## 3. Inventori: Varian, Multi-Unit, Grosir, Label Barcode & PO Kulakan (Epik 4, 5, 6)
+
+**Lokasi Menu:** `Inventori / Produk`
+
+### A. Mengatur Varian, Multi-Satuan & Harga Grosir di Produk
+1. Klik **Tambah Produk** atau **Edit** pada salah satu produk.
+2. Isi kolom opsional berikut sesuai kebutuhan:
+   - **Varian Produk (Gen Beta+):** Format `Nama:SelisihHarga` dipisah koma. Contoh: `Original:0, Pedas:2000, Jumbo:5000`.
+   - **Multi-Satuan (Gen Gamma):** Format `Nama=IsiPcs:Harga` dipisah koma. Contoh: `Pak=10:45000, Dus=24:100000`.
+   - **Harga Grosir Bertingkat (Gen Gamma):** Format `MinQty:HargaSatuan` dipisah koma. Contoh: `5:14000, 10:13000`.
+
+### B. Cetak Label Harga & Barcode Rak (Epik 6 - Gen Gamma)
+1. Pada tabel produk, klik tombol ikon **Label Barcode** di baris produk yang ingin dicetak.
+2. Pada modal **Cetak Label Harga & Barcode**, atur jumlah salinan label yang ingin dicetak.
+3. Klik **Cetak Label** untuk mencetak grid stiker barcode SVG + nama produk + harga jual via dialog print browser/printer termal.
+
+### C. Manajemen Supplier & Purchase Order / Kulakan (Epik 5 - Gen Gamma)
+1. Buka panel **Supplier & Kulakan (PO)** di halaman Inventori.
+2. **Tambah Supplier:** Simpan nama supplier, kontak/telepon, dan alamat.
+3. **Buat Purchase Order (PO):** Pilih supplier, pilih produk, masukkan jumlah kulakan dan harga beli per unit.
+4. **Terima Barang (Receive PO):** Saat barang tiba, klik **Terima Stok**. Sistem otomatis menambah stok produk dan menghitung ulang **Harga Modal (HPP) Rata-Rata Tertimbang (Weighted Average Cost)**.
+
+---
+
+## 4. Laporan & Riwayat: Retur/Void Ber-PIN & Laba Rugi Bersih (Epik 3 & Epik 8)
+
+**Lokasi Menu:** `Laporan & Riwayat`
+
+### A. Retur / Void Transaksi dengan PIN Owner (Epik 3 - Gen Gamma)
+1. Cari transaksi pada daftar **Riwayat Transaksi**, lalu klik tombol **Retur / Void**.
+2. Masukkan **Alasan Retur** dan **PIN Otorisasi Owner (6 Digit)**.
+3. Jika PIN valid, sistem mencatat retur di `transaction_returns` dan mengembalikan stok produk ke inventori secara otomatis.
+
+### B. Biaya Operasional (Opex), Laba Rugi Bersih & Ringkasan Tutup Toko (Epik 8 - Gen Gamma)
+1. Pada panel **Laba Rugi Bersih & Biaya Operasional (Opex)**, catat pengeluaran harian/bulanan (contoh: Listrik, Gaji, Plastik Kemasan, Sewa).
+2. Sistem menghitung otomatis:
+   - **Omzet Kotor** - **HPP (Modal Terjual)** = **Laba Kotor**
+   - **Laba Kotor** - **Total Biaya Operasional (Opex)** = **Laba Bersih**
+3. Klik **Salin Ringkasan Tutup Toko (WA)** untuk menyalin laporan ringkas siap kirim ke WhatsApp Owner.
+
+---
+
+## 5. Bukti Uji Coba Langsung (Live Evidence - DEV)
+
+> Status pengambilan bukti layar di `https://alphos-smartpos-dev.vercel.app/`: menunggu sesi login dashboard DEV diselesaikan di browser pane agar screenshot 4 modul utama dapat dilampirkan.
