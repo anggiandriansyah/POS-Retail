@@ -44,38 +44,6 @@ Rilis **`v1.9.0`** menghadirkan paket kapabilitas retail skala enterprise (*8 Ep
 
 ---
 
-## 📌 Ringkasan Rilis v1.8.1 - Hotfix (Sprint 9)
-Rilis hotfix **`v1.8.1`** menambal alur sinkronisasi pendaftaran paket Free dan proteksi pembayaran Midtrans pada Superadmin Hub:
-
-1. **Proteksi Order Midtrans Belum Dibayar (`SuperadminHub.tsx`):**
-   * Order `midtrans_snap` yang belum berstatus *settlement* kini tampil dengan label status **"Menunggu Pembayaran"** dan bukti **"Otomatis via Midtrans"**, serta tombol **`Setujui`** dikunci/disembunyikan agar tidak dapat disetujui manual sebelum dana masuk.
-2. **Sinkronisasi Data Pendaftaran Supabase (`v2_0_6`):**
-   * Superadmin Hub kini membaca tabel `subscription_registrations` langsung dari Supabase (tidak hanya `localStorage`) serta menyinkronkan aksi persetujuan/penolakan ke database.
-3. **Pembuatan Akun Login Paket Free (`RegistrationModal.tsx`):**
-   * Pendaftaran paket *Gen Alpha (Free)* kini otomatis memanggil `supabase.auth.signUp(...)` sehingga akun owner langsung dapat login di `/login`.
-
----
-
-## 📌 Ringkasan Rilis v1.8.0 (Sprint 9)
-Rilis **`v1.8.0`** menghadirkan kepatuhan hukum penuh (*Legal Compliance Shield*), onboarding toko baru, kustomisasi struk kasir berjenjang, serta modularisasi kode berstandar profesional:
-
-1. **Mandatory Syarat & Ketentuan + Audit Trail Hukum (Epik 1 & 2):**
-   * Kotak persetujuan S&K dan Kebijakan Privasi UU PDP No. 27/2022 wajib dicentang pada seluruh pintu registrasi (*Gen Alpha Free*, *Gen Beta*, *Gen Gamma*, serta tab *Sign Up* & *Claim Owner* di portal login).
-   * Modal pembaca S&K interaktif (`TermsAndPrivacyModal.tsx`) dengan tombol persetujuan instan.
-   * Audit trail permanen (`terms_accepted`, `terms_version`, `terms_accepted_at`) di Supabase (`v2_0_5_terms_and_conditions.sql`) beserta validasi RPC sisi server.
-
-2. **Welcome Onboarding Guide Toko Baru (Epik 3):**
-   * Checklist interaktif 3 langkah awal (*Atur Profil Toko, Tambah Produk Pertama, Uji Coba Kasir*) dengan progress bar untuk mempercepat adaptasi Owner baru.
-
-3. **Logo Struk Kustom & Template Disclaimer Struk (Epik 4):**
-   * Owner toko pada paket berbayar (*Gen Beta* & *Gen Gamma*) dapat mengunggah **Logo Struk Kustom** (maks. 2 MB, *auto-resize* otomatis ke ukuran ideal thermal `384 × 120 px`) dan memilih template catatan kaki/disclaimer struk.
-   * Pada paket Free (*Gen Alpha*), fitur ganti logo struk **terkunci (`disabled`)** dan struk menampilkan identitas standar dengan watermark *"Powered by ALPHOS Smart POS"*.
-
-4. **Codebase Modularization & Zero-Warning Quality Floor:**
-   * Pemecahan `globals.css` ke 6 modul CSS per domain (`src/app/styles/`), pembersihan *dead code* legacy, serta `0 warnings, 0 errors` pada `oxlint` dan `tsc --noEmit`.
-
----
-
 ## 📜 Riwayat Rilis Lengkap (Semantic Versioning Track)
 
 | Versi | Tag Git | Tanggal Rilis | Fokus Fitur & Deskripsi Perubahan |
