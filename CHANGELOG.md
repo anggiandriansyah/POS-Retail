@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek **ALPHOS by AlphaGen (`react-supabase-app` Web & `mobile/` Android)** dicatat di file ini.
 
+## [1.8.1] - 2026-12-01 (Hotfix — Superadmin Midtrans Guard & Free Tier Auth Sync)
+
+### Fixed
+- **Superadmin Hub — Proteksi Order Midtrans Belum Dibayar (`SuperadminHub.tsx`):** Order `midtrans_snap` yang belum terverifikasi (`!is_verified`) kini tampil dengan status **"Menunggu Pembayaran"** dan bukti **"Otomatis via Midtrans"**, serta tombol hijau **Setujui** disembunyikan sampai Midtrans mengirim *settlement*.
+- **Sinkronisasi Supabase Lintas Perangkat (`SuperadminHub.tsx`, `v2_0_6_superadmin_registrations_sync.sql`):** Superadmin Hub kini menarik data `subscription_registrations` langsung dari Supabase (tidak hanya `localStorage`) dan menyinkronkan aksi Setujui/Tolak ke database.
+- **Pembuatan Akun Login Paket Free (`RegistrationModal.tsx`):** Pendaftaran paket *Gen Alpha (Free)* kini otomatis memanggil `supabase.auth.signUp(...)` agar akun owner langsung dapat login di `/login`.
+
 ## [1.8.0] - 2026-12-01 (Sprint 9 — Legal Compliance, Onboarding & Receipt Branding)
 
 ### Added
