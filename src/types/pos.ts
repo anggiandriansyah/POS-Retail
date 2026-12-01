@@ -25,11 +25,33 @@ export interface StoreSettings {
   phone: string;
   footer_note: string;
   receipt_logo_url?: string | null;
+  owner_pin?: string | null;
+  midtrans_server_key?: string | null;
+  midtrans_client_key?: string | null;
+  midtrans_is_production?: boolean;
   tax_enabled: boolean;
   tax_rate: number;
   updated_by?: string | null;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface ProductVariant {
+  id: string;
+  name: string;
+  price_delta: number;
+}
+
+export interface ProductUnit {
+  id: string;
+  name: string;
+  multiplier: number; // e.g. Dus = 12 pcs
+  price: number;
+}
+
+export interface WholesaleTier {
+  min_qty: number;
+  unit_price: number;
 }
 
 export interface FeedbackMessage {
@@ -46,9 +68,85 @@ export interface Product {
   sell_price: number;
   stock: number;
   min_stock: number;
+  variants?: ProductVariant[];
+  units?: ProductUnit[];
+  wholesale_tiers?: WholesaleTier[];
   is_active?: boolean;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface HeldBillItem {
+  product_id: string;
+  barcode: string;
+  product_name: string;
+  price: number;
+  qty: number;
+  variant_name?: string;
+  unit_name?: string;
+  unit_multiplier?: number;
+}
+
+export interface HeldBill {
+  id: string;
+  bill_name: string;
+  cashier_id?: string | null;
+  cashier_name?: string | null;
+  items: HeldBillItem[];
+  subtotal: number;
+  notes?: string | null;
+  created_at: string;
+}
+
+export interface TransactionReturn {
+  id: string;
+  transaction_id?: string | null;
+  invoice_number: string;
+  reason: string;
+  refund_amount: number;
+  refund_method: string;
+  authorized_by?: string | null;
+  items: Array<{ product_id?: string; product_name: string; qty: number; subtotal: number }>;
+  created_at: string;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  phone?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  created_at?: string;
+}
+
+export interface PurchaseOrderItem {
+  product_id: string;
+  product_name: string;
+  qty: number;
+  unit_cost: number;
+  subtotal: number;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  po_number: string;
+  supplier_id?: string | null;
+  supplier_name: string;
+  items: PurchaseOrderItem[];
+  total_cost: number;
+  status: 'DRAFT' | 'ORDERED' | 'RECEIVED';
+  notes?: string | null;
+  received_at?: string | null;
+  created_at: string;
+}
+
+export interface OperationalExpense {
+  id: string;
+  category: string;
+  description?: string | null;
+  amount: number;
+  expense_date: string;
+  created_at?: string;
 }
 
 export interface Profile {
