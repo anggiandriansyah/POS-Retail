@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ThemeLangProvider } from '../contexts/ThemeLangContext';
+import AlphosSplashScreen from '../components/AlphosSplashScreen';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -41,7 +42,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
       <body>
-        <ThemeLangProvider>{children}</ThemeLangProvider>
+        <ThemeLangProvider>
+          <AlphosSplashScreen />
+          {children}
+        </ThemeLangProvider>
       </body>
     </html>
   );

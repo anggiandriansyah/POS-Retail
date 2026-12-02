@@ -287,4 +287,68 @@ export interface CartItem extends Product {
 export interface ReceiptModalData {
   transaction: Transaction | PublicReceipt;
   items: TransactionItem[];
+  customerPhone?: string | null;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  points: number;
+  total_spent: number;
+  visit_count: number;
+  notes?: string | null;
+  created_at: string;
+}
+
+export type PromoType = 'voucher_percent' | 'voucher_nominal' | 'buy_x_get_y' | 'bundle';
+
+export interface Promo {
+  id: string;
+  name: string;
+  code?: string | null;
+  promo_type: PromoType;
+  discount_value: number;
+  min_purchase: number;
+  min_qty: number;
+  free_qty: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  code: string;
+  address?: string | null;
+  phone?: string | null;
+  is_default: boolean;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface BranchStockTransfer {
+  id: string;
+  from_branch_id?: string | null;
+  from_branch_name: string;
+  to_branch_id?: string | null;
+  to_branch_name: string;
+  product_id?: string | null;
+  product_name: string;
+  qty: number;
+  note?: string | null;
+  created_by?: string | null;
+  created_at: string;
+}
+
+export interface AuditLog {
+  id: string;
+  branch_name?: string | null;
+  actor_name: string;
+  actor_role: string;
+  action: string;
+  entity: string;
+  details?: string | null;
+  created_at: string;
 }

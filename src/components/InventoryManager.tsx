@@ -10,6 +10,8 @@ import { formatRupiah } from '../utils/format';
 import { canUseFeature } from '../utils/packageGate';
 import BarcodeLabelModal from './BarcodeLabelModal';
 import BarcodeScanner from './BarcodeScanner';
+import BranchTransferPanel from './BranchTransferPanel';
+import PromoBundleManager from './PromoBundleManager';
 import SupplierPurchaseManager from './SupplierPurchaseManager';
 
 interface ProductFormState {
@@ -673,6 +675,13 @@ export default function InventoryManager({
       <SupplierPurchaseManager
         products={products}
         onRefreshProducts={onProductsChanged}
+      />
+
+      <PromoBundleManager />
+
+      <BranchTransferPanel
+        products={products}
+        onProductsChanged={onProductsChanged}
       />
 
       {labelProduct && (

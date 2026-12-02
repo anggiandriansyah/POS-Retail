@@ -6,18 +6,25 @@ export type GatedFeature =
   | 'custom_receipt_logo'
   | 'hold_bill'
   | 'product_variants'
+  | 'crm_loyalty'
+  | 'whatsapp_receipt'
   | 'split_payment'
   | 'pin_return_void'
   | 'multi_unit_wholesale'
   | 'supplier_po_hpp'
   | 'barcode_labels'
   | 'dynamic_qris_pos'
-  | 'opex_net_profit';
+  | 'opex_net_profit'
+  | 'auto_promo_bundle'
+  | 'multi_branch_transfer'
+  | 'audit_log';
 
 const BETA_FEATURES = new Set<GatedFeature>([
   'custom_receipt_logo',
   'hold_bill',
   'product_variants',
+  'crm_loyalty',
+  'whatsapp_receipt',
 ]);
 
 export function resolveEffectiveTier(profile: Profile | null | undefined): EffectiveTier {
