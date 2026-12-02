@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SafeAreaView, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppProvider, useApp } from './src/contexts/AppContext';
 import AlphosLogo from './src/components/AlphosLogo';
+import AnimatedSplash from './src/components/AnimatedSplash';
 import LoginScreen from './src/screens/LoginScreen';
 import CashierScreen from './src/screens/CashierScreen';
 import ShiftScreen from './src/screens/ShiftScreen';
@@ -11,11 +12,9 @@ function MainShell() {
   const { profile, isOwner, palette, theme, toggleTheme, lang, toggleLang, dict, signOut } = useApp();
   const [tab, setTab] = useState<'cashier' | 'shift' | 'monitor'>('cashier');
 
-  if (!profile) {
-    return <LoginScreen />;
-  }
-
-  return (
+  const content = !profile ? (
+    <LoginScreen />
+  ) : (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]}>
       <View style={[styles.header, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <AlphosLogo variant={theme === 'light' ? 'light' : 'horizontal'} width={150} height={36} />
@@ -52,6 +51,13 @@ function MainShell() {
         {tab === 'monitor' && isOwner && <OwnerMonitorScreen />}
       </View>
     </SafeAreaView>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+      {content}
+      <AnimatedSplash backgroundColor={palette.bg} accentColor={palette.primary} />
+    </View>
   );
 }
 

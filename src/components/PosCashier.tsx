@@ -23,10 +23,12 @@ import { supabase } from '../lib/supabaseClient';
 import {
   isAdminRole,
   type CartItem,
+  type Customer,
   type DiscountType,
   type FeedbackMessage,
   type PaymentMethod,
   type Product,
+  type Promo,
   type ReceiptModalData,
   type Transaction,
   type TransactionItem,
@@ -90,6 +92,38 @@ export default function PosCashier({
     status: string;
   } | null>(null);
   const [qrisLoading, setQrisLoading] = useState(false);
+
+  // Sprint 11 Epik 1 & 2: CRM Member Loyalty (paid only) & Promo Voucher
+  const canUseCrm = canUseFeature(profile, 'crm_loyalty');
+  const canUsePromo = canUseFeature(profile, 'auto_promo_bundle');
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [selectedCustomerId, setSelectedCustomerId] = useState('');
+  const [promos, setPromos] = useState<Promo[]>([]);
+  const [voucherInput, setVoucherInput] = useState('');
+
+  useEffect(() => {
+    if (!supabase) return;
+    if (canUseCrm) {
+      void supabase
+        .from('customers')
+        .select('*')
+        .order('name', { ascending: true })
+        .limit(100)
+        .then(({ data }) => {
+          if (data) setCustomers(data as Customer[]);
+        });
+    }
+    if (canUsePromo) {
+      void supabase
+        .from('promos')
+        .select('*')
+        .eq('is_active', true)
+        .limit(50)
+        .then(({ data }) => {
+          if (data) setPromos(data as Promo[]);
+        });
+    }
+  }, [canUseCrm, canUsePromo]);
 
   const handleManualSync = useCallback(async () => {
     if (!supabase) return;
@@ -267,6 +301,31 @@ export default function PosCashier({
   );
 
   const totalAmount = pricing.totalAmount;
+
+  function handleApplyVoucher() {
+    const code = voucherInput.trim().toUpperCase();
+    if (!code) return;
+    const match = promos.find((p) => (p.code || '').toUpperCase() === code && p.is_active);
+    if (!match) {
+      setFeedback({ type: 'error', text: `Kode promo "${code}" tidak ditemukan atau tidak aktif.` });
+      return;
+    }
+    if (pricing.subtotalAmount < match.min_purchase) {
+      setFeedback({
+        type: 'error',
+        text: `Minimal belanja untuk promo "${match.name}" adalah ${formatRupiah(match.min_purchase)}.`,
+      });
+      return;
+    }
+    if (match.promo_type === 'voucher_percent') {
+      setOrderDiscountType('percent');
+      setOrderDiscountValue(String(Math.min(100, match.discount_value)));
+    } else {
+      setOrderDiscountType('nominal');
+      setOrderDiscountValue(String(match.discount_value));
+    }
+    setFeedback({ type: 'success', text: `Promo "${match.name}" berhasil diterapkan!` });
+  }
 
   const filteredProducts = useMemo(() => {
     const activeProducts = products.filter((p) => p.is_active !== false);
@@ -502,16 +561,32 @@ export default function PosCashier({
             };
             const receiptItems: TransactionItem[] = typedResult.items || [];
 
+            const selectedCustomer = customers.find((c) => c.id === selectedCustomerId) || null;
+            if (selectedCustomer && supabase) {
+              const earnedPoints = Math.floor(totalAmount / 10000);
+              void supabase
+                .from('customers')
+                .update({
+                  points: (selectedCustomer.points || 0) + earnedPoints,
+                  total_spent: Number(selectedCustomer.total_spent || 0) + totalAmount,
+                  visit_count: (selectedCustomer.visit_count || 0) + 1,
+                })
+                .eq('id', selectedCustomer.id);
+            }
+
             setCart([]);
             setCashReceived('');
             setOrderDiscountValue('');
             setOrderDiscountType('nominal');
+            setVoucherInput('');
+            setSelectedCustomerId('');
             setApplyTaxOverride(null);
             setFeedback({ type: 'success', text: `Transaksi ${invoiceNumber} berhasil!` });
             await onProductsChanged();
             onCheckoutSuccess({
               transaction: txData,
               items: receiptItems,
+              customerPhone: selectedCustomer?.phone || null,
             });
             return;
           }
@@ -937,6 +1012,51 @@ export default function PosCashier({
                     </div>
                   )}
                 </div>
+
+                {canUseCrm && customers.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <span className="muted-text" style={{ fontSize: '0.8rem', minWidth: 80 }}>
+                      Member:
+                    </span>
+                    <select
+                      className="input"
+                      style={{ flex: 1, padding: '5px 8px', fontSize: '0.82rem' }}
+                      value={selectedCustomerId}
+                      onChange={(e) => setSelectedCustomerId(e.target.value)}
+                      aria-label="Pilih Member Pelanggan"
+                    >
+                      <option value="">Pelanggan Umum (Non-Member)</option>
+                      {customers.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.points} pts)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {canUsePromo && promos.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <span className="muted-text" style={{ fontSize: '0.8rem', minWidth: 80 }}>
+                      Voucher:
+                    </span>
+                    <input
+                      type="text"
+                      className="input"
+                      style={{ flex: 1, padding: '5px 8px', fontSize: '0.82rem' }}
+                      value={voucherInput}
+                      onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
+                      placeholder="Kode promo..."
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={handleApplyVoucher}
+                    >
+                      Pakai
+                    </button>
+                  </div>
+                )}
 
                 {settings.tax_enabled && (
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.84rem', cursor: 'pointer' }}>

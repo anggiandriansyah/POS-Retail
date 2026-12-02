@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ThemeLangProvider } from '../contexts/ThemeLangContext';
+import AlphosSplashScreen from '../components/AlphosSplashScreen';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -40,8 +41,18 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=localStorage.getItem('pos_theme');var t=(s==='dark'||s==='light')?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body>
-        <ThemeLangProvider>{children}</ThemeLangProvider>
+        <ThemeLangProvider>
+          <AlphosSplashScreen />
+          {children}
+        </ThemeLangProvider>
       </body>
     </html>
   );

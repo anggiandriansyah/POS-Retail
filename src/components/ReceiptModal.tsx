@@ -118,7 +118,9 @@ export default function ReceiptModal({
       receiptUrl,
     ].join('\n');
 
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    const rawPhone = (receiptData?.customerPhone || '').replace(/\D/g, '');
+    const waPhone = rawPhone.startsWith('0') ? `62${rawPhone.slice(1)}` : rawPhone;
+    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   }
 
   return (

@@ -18,6 +18,9 @@ import {
 import { buildCsvString } from '../utils/csv';
 import { formatDateTime, formatRupiah } from '../utils/format';
 import { canUseFeature } from '../utils/packageGate';
+import { recordAuditLog } from '../utils/auditLog';
+import AuditLogPanel from './AuditLogPanel';
+import CustomerLoyaltyPanel from './CustomerLoyaltyPanel';
 import OpexProfitPanel from './OpexProfitPanel';
 import ReturnModal from './ReturnModal';
 
@@ -484,12 +487,16 @@ export default function ReportsView({ products, onOpenReceipt }: ReportsViewProp
       </section>
 
       {isOwner && (
-        <OpexProfitPanel
-          grossRevenue={summary.todayRevenue}
-          estimatedCogs={Math.max(0, summary.todayRevenue - summary.todayProfit)}
-          transactionCount={summary.todayCount}
-          storeName={settings.store_name}
-        />
+        <>
+          <OpexProfitPanel
+            grossRevenue={summary.todayRevenue}
+            estimatedCogs={Math.max(0, summary.todayRevenue - summary.todayProfit)}
+            transactionCount={summary.todayCount}
+            storeName={settings.store_name}
+          />
+          <CustomerLoyaltyPanel />
+          <AuditLogPanel />
+        </>
       )}
 
       {returnTarget && (
@@ -500,6 +507,13 @@ export default function ReportsView({ products, onOpenReceipt }: ReportsViewProp
           authorizedByName={profile?.full_name || 'Owner'}
           onClose={() => setReturnTarget(null)}
           onCompleted={(inv) => {
+            void recordAuditLog(supabase, {
+              actorName: profile?.full_name || profile?.username || 'Owner',
+              actorRole: profile?.role || 'owner',
+              action: 'RETURN_VOID_TX',
+              entity: 'transaction_returns',
+              details: `Retur transaksi ${inv} disetujui via PIN Owner`,
+            });
             setFeedback({
               type: 'success',
               text: `Retur untuk ${inv} berhasil dicatat dan stok produk telah dipulihkan.`,
