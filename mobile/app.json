@@ -2,17 +2,32 @@
   "expo": {
     "name": "ALPHOS",
     "slug": "alphos-mobile",
-    "version": "1.4.0",
+    "version": "1.10.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "ios": {
+      "bundleIdentifier": "com.alphagen.alphos",
+      "supportsTablet": true
+    },
     "android": {
       "package": "com.alphagen.alphos",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_ADMIN",
         "android.permission.BLUETOOTH_CONNECT",
-        "android.permission.BLUETOOTH_SCAN"
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "plugins": [
@@ -22,6 +37,12 @@
           "cameraPermission": "ALPHOS memerlukan akses kamera untuk memindai barcode produk."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "945e09a5-0b4a-4060-925d-0dc96f446ca1"
+      }
+    },
+    "owner": "anggiandriansyahs-team"
   }
 }
