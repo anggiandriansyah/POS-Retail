@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 
 const ALPHOS_A_PATH =
   'M 44 19 C 31 15, 14 25, 14 37 C 14 48, 25 52, 34 45 L 39 52 L 53 19';
-const SESSION_KEY = 'alphos_splash_v110_seen';
 
 export default function AlphosSplashScreen() {
   const [phase, setPhase] = useState<'visible' | 'exiting' | 'hidden'>('visible');
@@ -12,20 +11,12 @@ export default function AlphosSplashScreen() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const alreadySeen = window.sessionStorage.getItem(SESSION_KEY) === '1';
     const prefersReduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (alreadySeen) {
-      const immediate = window.setTimeout(() => setPhase('hidden'), 0);
-      return () => window.clearTimeout(immediate);
-    }
-
-    window.sessionStorage.setItem(SESSION_KEY, '1');
-
-    const exitDelay = prefersReduced ? 300 : 1160;
-    const hideDelay = prefersReduced ? 450 : 1520;
+    const exitDelay = prefersReduced ? 400 : 1280;
+    const hideDelay = prefersReduced ? 600 : 1660;
 
     const exitTimer = window.setTimeout(() => setPhase('exiting'), exitDelay);
     const hideTimer = window.setTimeout(() => setPhase('hidden'), hideDelay);
