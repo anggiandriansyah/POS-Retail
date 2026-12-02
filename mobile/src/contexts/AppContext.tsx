@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import { Appearance } from 'react-native';
 import { translations } from '@shared/i18n/translations';
 import { isAdminRole, type Profile, type Shift, type StoreSettings } from '@shared/types/pos';
 import { supabase } from '../lib/supabaseClient';
@@ -37,10 +38,27 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<LangCode>('id');
-  const [theme, setTheme] = useState<ThemeMode>('dark');
+  const [theme, setThemeState] = useState<ThemeMode>(() =>
+    Appearance.getColorScheme() === 'light' ? 'light' : 'dark'
+  );
+  const manualThemeOverride = useRef(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [activeShift, setActiveShift] = useState<Shift | null>(null);
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
+
+  useEffect(() => {
+    const sub = Appearance.addChangeListener(({ colorScheme }) => {
+      if (!manualThemeOverride.current && (colorScheme === 'dark' || colorScheme === 'light')) {
+        setThemeState(colorScheme);
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  const setTheme = useCallback((next: ThemeMode) => {
+    manualThemeOverride.current = true;
+    setThemeState(next);
+  }, []);
 
   const refreshSession = useCallback(async () => {
     const {
@@ -91,7 +109,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     dict: translations[lang],
     theme,
     setTheme,
-    toggleTheme: () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark')),
+    toggleTheme: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
     palette: PALETTES[theme],
     profile,
     isOwner: isAdminRole(profile?.role),

@@ -7,12 +7,20 @@ import { ThemeLangContext, type ThemeLangContextValue } from './useThemeLang';
 const THEME_KEY = 'pos_theme';
 const LANG_KEY = 'pos_lang';
 
-function readStoredTheme(): Theme {
+function getSystemTheme(): Theme {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return 'light';
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function readStoredTheme(): Theme | null {
   try {
     const val = localStorage.getItem(THEME_KEY);
-    return val === 'dark' ? 'dark' : 'light';
+    if (val === 'dark' || val === 'light') return val;
+    return null;
   } catch {
-    return 'light';
+    return null;
   }
 }
 
@@ -31,10 +39,27 @@ export function ThemeLangProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const id = setTimeout(() => {
-      setThemeState(readStoredTheme());
+      const stored = readStoredTheme();
+      setThemeState(stored ?? getSystemTheme());
       setLangState(readStoredLang());
     }, 0);
-    return () => clearTimeout(id);
+
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return () => clearTimeout(id);
+    }
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemChange = (event: MediaQueryListEvent) => {
+      if (!readStoredTheme()) {
+        setThemeState(event.matches ? 'dark' : 'light');
+      }
+    };
+    media.addEventListener('change', handleSystemChange);
+
+    return () => {
+      clearTimeout(id);
+      media.removeEventListener('change', handleSystemChange);
+    };
   }, []);
 
   useEffect(() => {
