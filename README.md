@@ -1,9 +1,9 @@
-# ALPHOS • Smart Retail Operating System (`v1.10.0`)
+# ALPHOS • Smart Retail Operating System (`v1.10.1`)
 > **PT ALPHAGEN ECOSYSTEM**  
 > *Sistem Kasir, Inventaris & Manajemen Retail Pintar Generasi 2.0 B2B Multi-Tenant Ecosystem*
 
-[![Production Status](https://img.shields.io/badge/Production-Live%20v1.10.0-emerald.svg)](https://alphos-smartpos.vercel.app/)
-[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.10.0-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
+[![Production Status](https://img.shields.io/badge/Production-Live%20v1.10.1-emerald.svg)](https://alphos-smartpos.vercel.app/)
+[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.10.1-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
 [![License](https://img.shields.io/badge/License-Proprietary-purple.svg)](https://alphagen.co.id)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript%205-3178C6.svg)](https://www.typescriptlang.org/)
 [![Framework](https://img.shields.io/badge/Framework-Next.js%2016-black.svg)](https://nextjs.org/)
@@ -15,24 +15,18 @@
 
 | Lingkungan | URL Akses | Branch | Versi Sistem | Status Basis Data (Supabase) |
 |:---|:---|:---:|:---:|:---|
-| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.10.0` | `sbtzajhgchpcdscrwtha` (Singapore) |
-| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.10.0` | `tcbhaiyhtndnqgatysmh` (Singapore) |
+| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.10.1` | `sbtzajhgchpcdscrwtha` (Singapore) |
+| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.10.1` | `tcbhaiyhtndnqgatysmh` (Singapore) |
 
 ---
 
-## 📌 Ringkasan Rilis v1.10.0 (Sprint 11 — Enterprise CRM, Splash & Multi-Branch)
-Rilis **`v1.10.0`** menghadirkan ekosistem loyalitas pelanggan *(strictly lunas, tanpa fitur kasbon/hutang)*, promo & voucher, manajemen multi-cabang, *audit trail*, auto-theme perangkat, serta *Signature Animated Splash Screen* Logo `A` untuk Web/WebView & Mobile:
+## 📌 Ringkasan Rilis v1.10.1 - Hotfix (Sprint 11)
+Rilis hotfix **`v1.10.1`** menyempurnakan tampilan Splash Screen pada iOS Safari serta pembaruan aset ikon aplikasi Mobile:
 
-1. **Signature Splash Screen Logo `A` — Barcode Laser Reveal (Epik 5):**
-   * Animasi pembuka eksklusif monogram **`A`** ALPHOS (`AlphosSplashScreen.tsx` di Web/WebView & `AnimatedSplash.tsx` di Mobile 60fps `useNativeDriver`) dengan dukungan *Safe Area* (`env(safe-area-inset-*)` / `SafeAreaView`) serta `prefers-reduced-motion: reduce`.
-2. **CRM, Database Member & Poin Loyalti Pelanggan (Epik 1):**
-   * Pengelolaan member (`customers` & `CustomerLoyaltyPanel.tsx`), pemilihan member di Kasir (`PosCashier.tsx`), akumulasi poin otomatis (`1 poin / Rp 10.000`) setiap transaksi lunas, serta tombol **Kirim Struk WA** langsung ke nomor WhatsApp member.
-3. **Promo Otomatis, Paket Bundling & Kode Voucher (Epik 2):**
-   * Pengelolaan aturan promo (`promos` & `PromoBundleManager.tsx`: voucher `%`, nominal `Rp`, bundling, Beli 2 Gratis 1) beserta penerapan kode voucher instan di Kasir.
-4. **Multi-Outlet / Cabang & Transfer Stok Antar Toko (Epik 3):**
-   * Manajemen daftar cabang (`branches` dengan default **Cabang Utama / HQ-01**) dan pencatatan mutasi transfer stok antar cabang (`branch_stock_transfers` & `BranchTransferPanel.tsx`).
-5. **Audit Log Aktivitas Toko & Auto-Theme OS Device (Epik 4 & Epik 6):**
-   * Rekam jejak aktivitas sensitif (`audit_logs` & `AuditLogPanel.tsx`), sinkronisasi tema Light/Night Mode otomatis mengikuti preferensi OS perangkat (`ThemeLangContext.tsx` & `mobile/src/contexts/AppContext.tsx`), serta penyelarasan versi Mobile `v1.10.0`.
+1. **Perbaikan Presisi Splash Screen di iOS Safari / WebKit (`overlays.css`):**
+   * Mengganti tata letak `.alphos-splash-stage` ke `display: flex` serta menetapkan ukuran eksplisit (`112px × 112px`) dan `transform-origin: center center` pada `.alphos-splash-frame` & `.alphos-splash-mark` agar monogram **`A`** tampil tepat di tengah siku *viewfinder* pada iPhone Safari.
+2. **Pembaruan Ikon Aplikasi Mobile (`mobile/assets/` & `mobile/app.json`):**
+   * Memperbarui `icon.png`, `adaptive-icon.png`, dan `splash-icon.png` (`1024×1024 px`) menjadi **background putih (`#FFFFFF`)** dengan **monogram `A` hijau resmi ALPHOS (`#059669`)**.
 
 > 📘 **Dokumentasi Sprint 11:** [Backlog Sprint 11](docs/SPRINT_11_BACKLOG.md) • [Panduan Pengguna Sprint 11](docs/USER_MANUAL_SPRINT11_v1.10.0.md)
 
@@ -42,6 +36,7 @@ Rilis **`v1.10.0`** menghadirkan ekosistem loyalitas pelanggan *(strictly lunas,
 
 | Versi | Tag Git | Tanggal Rilis | Fokus Fitur & Deskripsi Perubahan |
 |:---:|:---:|:---:|:---|
+| **v1.10.1 (Hotfix)** | `v1.10.1` | 02 Des 2026 | **Hotfix — iOS Safari Splash Centering & Mobile White/Green Icon:** Perbaikan presisi posisi tengah siku *viewfinder* & monogram `A` di iOS Safari (`overlays.css`), serta pembaruan ikon aplikasi Mobile (`icon.png`, `adaptive-icon.png`, `splash-icon.png`) menjadi background putih (`#FFFFFF`) dengan monogram `A` hijau (`#059669`). |
 | **v1.10.0** | `v1.10.0` | 02 Des 2026 | **Sprint 11 — Enterprise CRM, Splash & Multi-Branch:** Signature Splash Screen Logo `A` (Barcode Laser Reveal) Web/WebView & Mobile (`SafeArea`), Auto-Theme Light/Dark mengikuti OS perangkat, CRM Member & Poin Loyalti *(strictly lunas, tanpa kasbon)*, Promo/Bundling/Kode Voucher, Multi-Outlet & Transfer Stok Antar Cabang (`v2_0_8`), Audit Log Aktivitas, serta User Manual Sprint 11. |
 | **v1.9.0** | `v1.9.0` | 01 Des 2026 | **Sprint 10 — 8-Epik Retail Suite:** Package Feature Gate & Owner PIN 6 digit, Hold/Open Bill & Split Payment, Retur/Void ber-PIN & pemulihan stok, Varian/Multi-Satuan/Grosir Bertingkat, Supplier/PO Kulakan & HPP Rata-Rata Otomatis, Cetak Label Barcode, QRIS Dinamis Kasir (Midtrans Core API - Skema A), Opex & Laba Rugi Bersih (`v2_0_7`), serta User Manual Guide & 14 Live Evidence. |
 | **v1.8.1 (Hotfix)** | `v1.8.1` | 01 Des 2026 | **Hotfix — Superadmin Midtrans Guard & Free Signup Auth Sync:** Mengunci tombol Setujui pada order Midtrans yang belum *settlement*, sinkronisasi tabel `subscription_registrations` dari Supabase (`v2_0_6`), serta pembuatan akun Supabase Auth otomatis pada pendaftaran paket Free (`gen_alpha`). |
