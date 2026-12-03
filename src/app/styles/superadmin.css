@@ -104,7 +104,7 @@
 
 .superadmin-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -114,6 +114,7 @@
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 18px 20px;
+  min-width: 0;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
@@ -151,10 +152,12 @@
 }
 
 .superadmin-metric-val {
-  font-size: 1.65rem;
+  font-size: clamp(1.12rem, 1.7vw, 1.42rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
   color: var(--text);
 }
 
