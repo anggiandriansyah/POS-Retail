@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react';
 import type { Profile } from '../types/pos';
 import { formatRupiah } from '../utils/format';
 import ThemeLangToggles from './ThemeLangToggles';
@@ -47,6 +47,67 @@ interface MerchantTenant {
   joinedDate: string;
   expiresAt: string;
   city: string;
+}
+
+function MetricValueDetail({
+  label,
+  value,
+  className = '',
+  style,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const open = hovered || focused || pinned;
+
+  useEffect(() => {
+    if (!pinned) return;
+    const handleOutside = (event: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setPinned(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPinned(false);
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [pinned]);
+
+  return (
+    <div ref={wrapRef} className="superadmin-metric-val-wrap">
+      <button
+        type="button"
+        className={`superadmin-metric-val superadmin-metric-val-btn ${className}`.trim()}
+        style={style}
+        aria-expanded={open}
+        aria-label={`${label}: ${value}`}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onClick={() => setPinned((prev) => !prev)}
+      >
+        {value}
+      </button>
+      {open && (
+        <div className="superadmin-metric-popover" role="tooltip">
+          <span className="superadmin-metric-popover-label">{label}</span>
+          <strong className="superadmin-metric-popover-val">{value}</strong>
+        </div>
+      )}
+    </div>
+  );
 }
 
 const INITIAL_MERCHANTS: MerchantTenant[] = [
@@ -457,7 +518,10 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
                 <Building2 size={18} aria-hidden="true" />
               </span>
             </div>
-            <div className="superadmin-metric-val">{metrics.total} {isEn ? 'Stores' : 'Toko'}</div>
+            <MetricValueDetail
+              label={s.totalTenants}
+              value={`${metrics.total} ${isEn ? 'Stores' : 'Toko'}`}
+            />
             <div className="superadmin-metric-sub">
               <span className="badge badge-success">{metrics.active} {s.activeStatus}</span>
               <span className="badge badge-warning">{metrics.trial} {s.trialStatus}</span>
@@ -472,9 +536,11 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
                 <Wallet size={18} aria-hidden="true" />
               </span>
             </div>
-            <div className="superadmin-metric-val text-success">
-              {formatRupiah(metrics.platformMrr)}
-            </div>
+            <MetricValueDetail
+              label={s.saasMrr}
+              value={formatRupiah(metrics.platformMrr)}
+              className="text-success"
+            />
             <div className="superadmin-metric-sub" style={{ color: 'var(--primary)' }}>
               <strong>+18.4%</strong> {isEn ? 'vs previous month' : 'dari bulan sebelumnya'}
             </div>
@@ -487,9 +553,10 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
                 <TrendingUp size={18} aria-hidden="true" />
               </span>
             </div>
-            <div className="superadmin-metric-val">
-              {formatRupiah(metrics.totalGmv)}
-            </div>
+            <MetricValueDetail
+              label={s.totalGmv}
+              value={formatRupiah(metrics.totalGmv)}
+            />
             <div className="superadmin-metric-sub">
               {isEn ? '30-day cross-outlet accumulation' : 'Akumulasi 30 hari lintas outlet ritel'}
             </div>
@@ -502,9 +569,11 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
                 <Zap size={18} aria-hidden="true" />
               </span>
             </div>
-            <div className="superadmin-metric-val" style={{ color: 'var(--price-blue)' }}>
-              99.98%
-            </div>
+            <MetricValueDetail
+              label={isEn ? 'Platform Health & SLA' : 'Kesehatan & SLA Platform'}
+              value="99.98%"
+              style={{ color: 'var(--price-blue)' }}
+            />
             <div className="superadmin-metric-sub">
               <span className="superadmin-dot-online" />
               <span>Postgres Supabase latency: ~14ms</span>
