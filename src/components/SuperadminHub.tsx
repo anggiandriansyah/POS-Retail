@@ -64,6 +64,7 @@ function MetricValueDetail({
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [pinned, setPinned] = useState(false);
+  const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(null);
   const open = hovered || focused || pinned;
 
   useEffect(() => {
@@ -71,10 +72,14 @@ function MetricValueDetail({
     const handleOutside = (event: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
         setPinned(false);
+        setPointerPos(null);
       }
     };
     const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPinned(false);
+      if (event.key === 'Escape') {
+        setPinned(false);
+        setPointerPos(null);
+      }
     };
     document.addEventListener('pointerdown', handleOutside);
     document.addEventListener('keydown', handleEsc);
@@ -84,6 +89,21 @@ function MetricValueDetail({
     };
   }, [pinned]);
 
+  const floatingStyle: CSSProperties | undefined = (() => {
+    if (!open || !pointerPos || typeof window === 'undefined') return undefined;
+    const flipX = pointerPos.x > window.innerWidth * 0.68;
+    const flipY = pointerPos.y < 96;
+    const left = flipX ? pointerPos.x - 14 : pointerPos.x + 14;
+    const top = flipY ? pointerPos.y + 18 : pointerPos.y - 12;
+    const tx = flipX ? '-100%' : '0';
+    const ty = flipY ? '0' : '-100%';
+    return {
+      left: `${left}px`,
+      top: `${top}px`,
+      transform: `translate(${tx}, ${ty})`,
+    };
+  })();
+
   return (
     <div ref={wrapRef} className="superadmin-metric-val-wrap">
       <button
@@ -92,16 +112,34 @@ function MetricValueDetail({
         style={style}
         aria-expanded={open}
         aria-label={`${label}: ${value}`}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        onMouseEnter={(e) => {
+          setHovered(true);
+          setPointerPos({ x: e.clientX, y: e.clientY });
+        }}
+        onMouseMove={(e) => {
+          setPointerPos({ x: e.clientX, y: e.clientY });
+        }}
+        onMouseLeave={() => {
+          setHovered(false);
+          if (!pinned) setPointerPos(null);
+        }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        onClick={() => setPinned((prev) => !prev)}
+        onClick={(e) => {
+          if (e.clientX || e.clientY) {
+            setPointerPos({ x: e.clientX, y: e.clientY });
+          }
+          setPinned((prev) => !prev);
+        }}
       >
         {value}
       </button>
       {open && (
-        <div className="superadmin-metric-popover" role="tooltip">
+        <div
+          className={`superadmin-metric-popover${floatingStyle ? ' is-floating' : ''}`}
+          style={floatingStyle}
+          role="tooltip"
+        >
           <span className="superadmin-metric-popover-label">{label}</span>
           <strong className="superadmin-metric-popover-val">{value}</strong>
         </div>

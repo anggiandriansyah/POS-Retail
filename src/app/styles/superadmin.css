@@ -197,7 +197,7 @@
   position: absolute;
   left: 0;
   bottom: calc(100% + 8px);
-  z-index: 30;
+  z-index: 60;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -209,6 +209,12 @@
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-lg);
   pointer-events: none;
+}
+
+.superadmin-metric-popover.is-floating {
+  position: fixed;
+  bottom: auto;
+  right: auto;
 }
 
 .superadmin-metric-card:last-child .superadmin-metric-popover {
