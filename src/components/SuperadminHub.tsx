@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import type { Profile } from '../types/pos';
 import { formatRupiah } from '../utils/format';
 import ThemeLangToggles from './ThemeLangToggles';
@@ -91,10 +92,10 @@ function MetricValueDetail({
 
   const floatingStyle: CSSProperties | undefined = (() => {
     if (!open || !pointerPos || typeof window === 'undefined') return undefined;
-    const flipX = pointerPos.x > window.innerWidth * 0.68;
+    const flipX = pointerPos.x > window.innerWidth * 0.72;
     const flipY = pointerPos.y < 96;
-    const left = flipX ? pointerPos.x - 14 : pointerPos.x + 14;
-    const top = flipY ? pointerPos.y + 18 : pointerPos.y - 12;
+    const left = flipX ? pointerPos.x - 10 : pointerPos.x + 12;
+    const top = flipY ? pointerPos.y + 14 : pointerPos.y - 10;
     const tx = flipX ? '-100%' : '0';
     const ty = flipY ? '0' : '-100%';
     return {
@@ -103,6 +104,17 @@ function MetricValueDetail({
       transform: `translate(${tx}, ${ty})`,
     };
   })();
+
+  const popoverNode = open ? (
+    <div
+      className={`superadmin-metric-popover${floatingStyle ? ' is-floating' : ''}`}
+      style={floatingStyle}
+      role="tooltip"
+    >
+      <span className="superadmin-metric-popover-label">{label}</span>
+      <strong className="superadmin-metric-popover-val">{value}</strong>
+    </div>
+  ) : null;
 
   return (
     <div ref={wrapRef} className="superadmin-metric-val-wrap">
@@ -134,16 +146,9 @@ function MetricValueDetail({
       >
         {value}
       </button>
-      {open && (
-        <div
-          className={`superadmin-metric-popover${floatingStyle ? ' is-floating' : ''}`}
-          style={floatingStyle}
-          role="tooltip"
-        >
-          <span className="superadmin-metric-popover-label">{label}</span>
-          <strong className="superadmin-metric-popover-val">{value}</strong>
-        </div>
-      )}
+      {popoverNode && floatingStyle && typeof document !== 'undefined'
+        ? createPortal(popoverNode, document.body)
+        : popoverNode}
     </div>
   );
 }
