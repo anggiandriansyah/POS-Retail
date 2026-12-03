@@ -5,6 +5,22 @@
 -- Security Rule: Epik 2/4/6 mutations strictly enforced for role = 'superadmin'.
 -- ============================================================================
 
+-- 0. Non-recursive SECURITY DEFINER helper to check superadmin role safely inside RLS policies
+create or replace function public.is_superadmin()
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'superadmin'
+  );
+$$;
+
+grant execute on function public.is_superadmin() to anon, authenticated;
+
 -- 1. Global Platform Pricing & 100-Store Lifetime Promo Quota Config (Epik 2)
 create table if not exists public.platform_pricing_config (
   id integer primary key check (id = 1),
@@ -39,18 +55,8 @@ drop policy if exists "Only superadmin can update platform_pricing_config" on pu
 create policy "Only superadmin can update platform_pricing_config"
   on public.platform_pricing_config for update
   to authenticated
-  using (
-    exists (
-      select 1 from public.profiles p
-      where p.id = auth.uid() and p.role = 'superadmin'
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.profiles p
-      where p.id = auth.uid() and p.role = 'superadmin'
-    )
-  );
+  using (public.is_superadmin())
+  with check (public.is_superadmin());
 
 grant select on table public.platform_pricing_config to anon, authenticated;
 grant update on table public.platform_pricing_config to authenticated;
@@ -75,17 +81,12 @@ update public.profiles
 set referral_code = 'REF-' || upper(substr(md5(id::text), 1, 8))
 where referral_code is null and role in ('owner', 'superadmin');
 
--- Allow superadmin to read all profiles for real tenant sync (Epik 6)
+-- Allow superadmin to read all profiles for real tenant sync without RLS self-recursion (Epik 6)
 drop policy if exists "Superadmin can view all profiles" on public.profiles;
 create policy "Superadmin can view all profiles"
   on public.profiles for select
   to authenticated
-  using (
-    exists (
-      select 1 from public.profiles me
-      where me.id = auth.uid() and me.role = 'superadmin'
-    )
-  );
+  using (public.is_superadmin());
 
 -- 3. Extend subscription_registrations with billing_cycle & referral_code
 alter table if exists public.subscription_registrations
@@ -116,25 +117,13 @@ drop policy if exists "Owners read own subscription_invoices" on public.subscrip
 create policy "Owners read own subscription_invoices"
   on public.subscription_invoices for select
   to authenticated
-  using (
-    owner_id = auth.uid()
-    or exists (
-      select 1 from public.profiles me
-      where me.id = auth.uid() and me.role = 'superadmin'
-    )
-  );
+  using (owner_id = auth.uid() or public.is_superadmin());
 
 drop policy if exists "Authenticated insert own or superadmin subscription_invoices" on public.subscription_invoices;
 create policy "Authenticated insert own or superadmin subscription_invoices"
   on public.subscription_invoices for insert
   to authenticated
-  with check (
-    owner_id = auth.uid()
-    or exists (
-      select 1 from public.profiles me
-      where me.id = auth.uid() and me.role = 'superadmin'
-    )
-  );
+  with check (owner_id = auth.uid() or public.is_superadmin());
 
 grant select, insert on table public.subscription_invoices to authenticated;
 
@@ -156,14 +145,7 @@ drop policy if exists "Referrers and superadmin read referral_rewards" on public
 create policy "Referrers and superadmin read referral_rewards"
   on public.referral_rewards for select
   to authenticated
-  using (
-    referrer_owner_id = auth.uid()
-    or referred_owner_id = auth.uid()
-    or exists (
-      select 1 from public.profiles me
-      where me.id = auth.uid() and me.role = 'superadmin'
-    )
-  );
+  using (referrer_owner_id = auth.uid() or referred_owner_id = auth.uid() or public.is_superadmin());
 
 grant select on table public.referral_rewards to authenticated;
 
