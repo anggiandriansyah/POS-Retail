@@ -1,11 +1,14 @@
 'use client';
 
-import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import type { Profile } from '../types/pos';
+import type { PlatformPricingConfig, Profile, SubscriptionInvoice } from '../types/pos';
+import { DEFAULT_PRICING_CONFIG } from '../utils/subscriptionPricing';
 import { formatRupiah } from '../utils/format';
 import ThemeLangToggles from './ThemeLangToggles';
 import { AlphosLogo } from './AlphosLogo';
+import SuperadminCreateOwnerModal from './SuperadminCreateOwnerModal';
+import SuperadminEditTenantModal from './SuperadminEditTenantModal';
 import { useThemeLang } from '../contexts/useThemeLang';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import {
@@ -28,6 +31,9 @@ import {
   Wallet,
   TrendingUp,
   Zap,
+  UserPlus,
+  Pencil,
+  Sliders,
 } from 'lucide-react';
 import {
   getLocalRegistrations,
@@ -48,6 +54,7 @@ interface MerchantTenant {
   joinedDate: string;
   expiresAt: string;
   city: string;
+  rawProfile?: Profile;
 }
 
 function MetricValueDetail({
@@ -153,113 +160,6 @@ function MetricValueDetail({
   );
 }
 
-const INITIAL_MERCHANTS: MerchantTenant[] = [
-  {
-    id: 'merch-001',
-    name: 'Toko Ritel Makmur Sentosa',
-    ownerName: 'H. Sudirman',
-    ownerEmail: 'sudirman@makmursentosa.co.id',
-    plan: 'Enterprise',
-    status: 'active',
-    monthlyVolume: 185400000,
-    outletCount: 4,
-    joinedDate: '2026-08-10',
-    expiresAt: '2027-08-10',
-    city: 'Jakarta Selatan',
-  },
-  {
-    id: 'merch-002',
-    name: 'Kopi Kenangan Senja',
-    ownerName: 'Dewi Lestari',
-    ownerEmail: 'dewi@senjakopi.com',
-    plan: 'Pro',
-    status: 'active',
-    monthlyVolume: 74200000,
-    outletCount: 2,
-    joinedDate: '2026-09-01',
-    expiresAt: '2027-09-01',
-    city: 'Bandung',
-  },
-  {
-    id: 'merch-003',
-    name: 'AlphaMart Fresh Market',
-    ownerName: 'Budi Hartono',
-    ownerEmail: 'budi@alphamartfresh.id',
-    plan: 'Enterprise',
-    status: 'active',
-    monthlyVolume: 320500000,
-    outletCount: 8,
-    joinedDate: '2026-07-15',
-    expiresAt: '2027-07-15',
-    city: 'Surabaya',
-  },
-  {
-    id: 'merch-004',
-    name: 'Apotek Sehat Barokah',
-    ownerName: 'apt. Rahmat Hidayat',
-    ownerEmail: 'rahmat@apoteksehat.id',
-    plan: 'Pro',
-    status: 'trial',
-    monthlyVolume: 42100000,
-    outletCount: 1,
-    joinedDate: '2026-11-18',
-    expiresAt: '2026-12-02',
-    city: 'Tangerang',
-  },
-  {
-    id: 'merch-005',
-    name: 'Bakery Le Delice',
-    ownerName: 'Sophie Tan',
-    ownerEmail: 'sophie@ledelice.co.id',
-    plan: 'Starter',
-    status: 'active',
-    monthlyVolume: 29800000,
-    outletCount: 1,
-    joinedDate: '2026-10-05',
-    expiresAt: '2027-10-05',
-    city: 'Semarang',
-  },
-  {
-    id: 'merch-006',
-    name: 'Distro Urban Streetwear',
-    ownerName: 'Rian Pratama',
-    ownerEmail: 'rian@urbanstreetwear.com',
-    plan: 'Starter',
-    status: 'expired',
-    monthlyVolume: 12400000,
-    outletCount: 1,
-    joinedDate: '2026-06-01',
-    expiresAt: '2026-11-20',
-    city: 'Yogyakarta',
-  },
-  {
-    id: 'merch-007',
-    name: 'Grosir Sembako Rejeki Nomplok',
-    ownerName: 'Ibu Hj. Aminah',
-    ownerEmail: 'aminah@rejekinomplok.id',
-    plan: 'Enterprise',
-    status: 'active',
-    monthlyVolume: 410000000,
-    outletCount: 5,
-    joinedDate: '2026-05-12',
-    expiresAt: '2027-05-12',
-    city: 'Medan',
-  },
-  {
-    id: 'merch-008',
-    name: 'Barbershop & Grooming Gentlemen',
-    ownerName: 'Kevin Wijaya',
-    ownerEmail: 'kevin@gentlemengroom.com',
-    plan: 'Pro',
-    status: 'trial',
-    monthlyVolume: 18500000,
-    outletCount: 2,
-    joinedDate: '2026-11-20',
-    expiresAt: '2026-12-04',
-    city: 'Bali',
-  },
-];
-
 interface SuperadminHubProps {
   profile: Profile;
   onSignOut: () => void;
@@ -270,13 +170,122 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
   const { theme, dict, lang } = useThemeLang();
   const s = dict.superadmin;
   const isEn = lang === 'en';
+  const isSuperAdmin = profile?.role === 'superadmin';
 
-  const [merchants, setMerchants] = useState<MerchantTenant[]>(INITIAL_MERCHANTS);
+  // Sprint 13 Epik 6: Live Supabase profiles replace static INITIAL_MERCHANTS
+  const [merchants, setMerchants] = useState<MerchantTenant[]>([]);
+  const [invoices, setInvoices] = useState<SubscriptionInvoice[]>([]);
+  const [pricingConfig, setPricingConfig] = useState<PlatformPricingConfig>(DEFAULT_PRICING_CONFIG);
+  const [togglingPromo, setTogglingPromo] = useState(false);
+  const [showCreateOwnerModal, setShowCreateOwnerModal] = useState(false);
+  const [editingTenant, setEditingTenant] = useState<Profile | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'trial' | 'expired'>('all');
   const [selectedMerchant, setSelectedMerchant] = useState<MerchantTenant | null>(null);
   const [actionSuccessMessage, setActionSuccessMessage] = useState('');
   const [isSprint5SignedOff, setIsSprint5SignedOff] = useState(false);
+
+  const loadLiveSuperadminData = useCallback(async () => {
+    fetch('/api/pricing/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.config) setPricingConfig(json.config as PlatformPricingConfig);
+      })
+      .catch(() => {});
+
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const [{ data: ownerRows }, { data: invRows }] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('*')
+        .eq('role', 'owner')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('subscription_invoices')
+        .select('*')
+        .order('paid_at', { ascending: false })
+        .limit(200),
+    ]);
+
+    if (Array.isArray(ownerRows)) {
+      const mapped: MerchantTenant[] = (ownerRows as Profile[]).map((p) => {
+        const tier = (p.subscription_tier || 'gen_alpha').toLowerCase();
+        const plan: MerchantTenant['plan'] =
+          tier === 'gen_gamma' ? 'Enterprise' : tier === 'gen_beta' ? 'Pro' : 'Starter';
+        const subStatus = (p.subscription_status || 'active').toLowerCase();
+        const status: MerchantTenant['status'] =
+          p.is_active === false
+            ? 'expired'
+            : subStatus === 'trial'
+              ? 'trial'
+              : 'active';
+        const expiryRaw = p.subscription_expires_at || p.trial_ends_at;
+        const expiresAt =
+          p.billing_cycle === 'lifetime'
+            ? 'Selamanya'
+            : expiryRaw
+              ? expiryRaw.slice(0, 10)
+              : 'Aktif';
+        return {
+          id: p.id,
+          name: p.store_name || p.full_name || 'Toko ALPHOS',
+          ownerName: p.full_name || p.username || 'Owner',
+          ownerEmail: p.email || '-',
+          plan,
+          status,
+          monthlyVolume: 0,
+          outletCount: 1,
+          joinedDate: (p.created_at || new Date().toISOString()).slice(0, 10),
+          expiresAt,
+          city: p.phone || 'Indonesia',
+          rawProfile: p,
+        };
+      });
+      setMerchants(mapped);
+    }
+
+    if (Array.isArray(invRows)) {
+      setInvoices(invRows as SubscriptionInvoice[]);
+    }
+  }, []);
+
+  const handleToggleLifetimePromo = async () => {
+    if (!isSuperAdmin || !supabase) return;
+    setTogglingPromo(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) throw new Error('Sesi Superadmin tidak valid.');
+
+      const nextActive = !pricingConfig.lifetime_promo_active;
+      const res = await fetch('/api/superadmin/pricing-config', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          lifetime_promo_active: nextActive,
+          lifetime_promo_quota: pricingConfig.lifetime_promo_quota,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal memperbarui saklar promo.');
+      if (json.config) setPricingConfig(json.config as PlatformPricingConfig);
+      setActionSuccessMessage(
+        nextActive
+          ? 'Saklar Promo 100 Pendaftar Pertama diaktifkan.'
+          : 'Saklar Promo 100 Pendaftar Pertama dinonaktifkan. Tarif reguler berlaku.'
+      );
+      setTimeout(() => setActionSuccessMessage(''), 4000);
+    } catch (err) {
+      setActionSuccessMessage(err instanceof Error ? err.message : 'Gagal memperbarui saklar promo.');
+      setTimeout(() => setActionSuccessMessage(''), 4000);
+    } finally {
+      setTogglingPromo(false);
+    }
+  };
 
   // Sprint 7: Subscription Registrations & QRIS Approval State
   const [activeSuperadminTab, setActiveSuperadminTab] = useState<'merchants' | 'registrations'>('merchants');
@@ -324,7 +333,8 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
           setRegistrations(Array.from(mergedMap.values()));
         });
     }
-  }, []);
+    void loadLiveSuperadminData();
+  }, [loadLiveSuperadminData]);
 
   const pendingRegsCount = useMemo(() => {
     return registrations.filter(r => r.status === 'PENDING_APPROVAL' && !isPendingMidtransPayment(r)).length;
@@ -397,24 +407,17 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
     setTimeout(() => setActionSuccessMessage(''), 4000);
   };
 
-  // Metrics
+  // Metrics (Real Supabase profiles + subscription_invoices MRR — Epik 6 & 7)
   const metrics = useMemo(() => {
     const total = merchants.length;
     const active = merchants.filter(m => m.status === 'active').length;
     const trial = merchants.filter(m => m.status === 'trial').length;
     const expired = merchants.filter(m => m.status === 'expired').length;
     const totalGmv = merchants.reduce((acc, m) => acc + m.monthlyVolume, 0);
-    // Estimated SaaS MRR: Starter = 299k, Pro = 799k, Enterprise = 1.999k
-    const platformMrr = merchants
-      .filter(m => m.status === 'active')
-      .reduce((acc, m) => {
-        if (m.plan === 'Enterprise') return acc + 1999000;
-        if (m.plan === 'Pro') return acc + 799000;
-        return acc + 299000;
-      }, 0);
+    const platformMrr = invoices.reduce((acc, inv) => acc + (Number(inv.amount) || 0), 0);
 
     return { total, active, trial, expired, totalGmv, platformMrr };
-  }, [merchants]);
+  }, [merchants, invoices]);
 
   // Filtered List
   const filteredMerchants = useMemo(() => {
@@ -650,6 +653,35 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
               </span>
             )}
           </button>
+
+          {/* Sprint 13 Epik 4: Strict Superadmin-only Create Owner Account trigger */}
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowCreateOwnerModal(true)}
+              className="btn btn-primary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 18px', fontWeight: 700 }}
+            >
+              <UserPlus size={16} aria-hidden="true" />
+              <span>{isEn ? '+ Create Owner Account' : '+ Buat Akun Owner Baru'}</span>
+            </button>
+          )}
+
+          {/* Sprint 13 Epik 2: 100-Store Lifetime Promo Superadmin Switch */}
+          {isSuperAdmin && (
+            <button
+              type="button"
+              disabled={togglingPromo}
+              onClick={handleToggleLifetimePromo}
+              className={`btn ${pricingConfig.lifetime_promo_active ? 'btn-outline' : 'btn-danger'}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', fontWeight: 600 }}
+            >
+              <Sliders size={15} aria-hidden="true" />
+              <span>
+                Promo 100 Toko: {pricingConfig.lifetime_promo_active ? 'AKTIF' : 'OFF'} ({pricingConfig.lifetime_promo_claimed}/{pricingConfig.lifetime_promo_quota})
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Approved Email Dispatch Notification Banner */}
@@ -826,6 +858,17 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
                             <Info size={12} />
                             <span>{isEn ? 'Details' : 'Detail'}</span>
                           </button>
+                          {isSuperAdmin && m.rawProfile && (
+                            <button
+                              type="button"
+                              onClick={() => setEditingTenant(m.rawProfile || null)}
+                              className="btn btn-outline btn-sm"
+                              title="Atur paket & masa aktif tenant"
+                            >
+                              <Pencil size={12} aria-hidden="true" />
+                              <span>Paket</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleToggleStatus(m.id)}
@@ -1167,6 +1210,32 @@ export function SuperadminHub({ profile, onSignOut, onSwitchToMerchantView }: Su
               </div>
             </div>
           </div>
+        )}
+        {/* Sprint 13 Epik 4: Superadmin-Only Create Owner Account Modal */}
+        {isSuperAdmin && showCreateOwnerModal && (
+          <SuperadminCreateOwnerModal
+            currentProfile={profile}
+            onClose={() => setShowCreateOwnerModal(false)}
+            onCreated={() => {
+              setActionSuccessMessage('Akun Owner baru berhasil dibuat dan siap dipakai login.');
+              setTimeout(() => setActionSuccessMessage(''), 4000);
+              void loadLiveSuperadminData();
+            }}
+          />
+        )}
+
+        {/* Sprint 13 Epik 6: Superadmin-Only Edit Tenant Package & Expiry Modal */}
+        {isSuperAdmin && editingTenant && (
+          <SuperadminEditTenantModal
+            currentProfile={profile}
+            tenant={editingTenant}
+            onClose={() => setEditingTenant(null)}
+            onSaved={() => {
+              setActionSuccessMessage('Paket & masa aktif tenant berhasil diperbarui.');
+              setTimeout(() => setActionSuccessMessage(''), 4000);
+              void loadLiveSuperadminData();
+            }}
+          />
         )}
       </main>
     </div>

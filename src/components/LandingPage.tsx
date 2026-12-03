@@ -25,9 +25,11 @@ import {
 import AlphosLogo from './AlphosLogo';
 import ThemeLangToggles from './ThemeLangToggles';
 import RegistrationModal from './RegistrationModal';
-import { ShieldBadge, DeviceGraphic } from './landing/PricingGraphics';
+import PricingSection from './PricingSection';
 import { InteractivePosPreview } from './landing/InteractivePosPreview';
 import type { PackageTier } from '../utils/subscriptionStorage';
+import type { BillingCycle, PlatformPricingConfig } from '../types/pos';
+import { DEFAULT_PRICING_CONFIG } from '../utils/subscriptionPricing';
 import { useThemeLang } from '../contexts/useThemeLang';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -36,6 +38,17 @@ export default function LandingPage() {
   const { theme, dict, lang } = useThemeLang();
   const l = dict.landing;
   const [selectedTier, setSelectedTier] = useState<PackageTier | null>(null);
+  const [selectedCycle, setSelectedCycle] = useState<BillingCycle>('yearly');
+  const [pricingConfig, setPricingConfig] = useState<PlatformPricingConfig>(DEFAULT_PRICING_CONFIG);
+  const [referralCode, setReferralCode] = useState<string>('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const refParam = new URLSearchParams(window.location.search).get('ref');
+    if (refParam) {
+      setReferralCode(refParam.trim().toUpperCase());
+    }
+  }, []);
 
   // Typewriter effect state
   const operationalValues = useMemo(() => [
@@ -347,209 +360,15 @@ export default function LandingPage() {
           tabShiftLabel={l.previewTabShift}
         />
 
-        {/* Pricing Packages Section */}
-        <section id="paket" className="landing-section">
-          <div className="landing-container">
-            <div className="landing-section-header">
-              <h2 className="landing-section-title">{l.pricingTitle}</h2>
-              <p className="landing-section-subtitle">{l.pricingSubtitle}</p>
-            </div>
-
-            <div className="landing-pricing-grid">
-              {/* Gen Alpha (Free / Rp 0) - ATM Card 1 */}
-              <div className="landing-pricing-card">
-                <div className="landing-card-top">
-                  <div className="landing-device-box device-emerald">
-                    <DeviceGraphic type="alpha" />
-                  </div>
-                  <ShieldBadge
-                    variant="emerald"
-                    topText={l.shieldPerintis.split('\n')[0]}
-                    bottomText={l.shieldPerintis.split('\n')[1]}
-                  />
-                </div>
-
-                <div className="landing-tier-header">
-                  <h3 className="landing-atm-tier-name">{l.tierAlphaName}</h3>
-                  <p className="landing-atm-tier-desc">{l.tierAlphaDesc}</p>
-                </div>
-
-                <div className="landing-atm-price-box">
-                  <span className="landing-atm-start-from">{l.startFrom}</span>
-                  <div className="landing-atm-price-row">
-                    <span className="landing-atm-currency currency-emerald">Rp</span>
-                    <span className="landing-atm-num num-emerald">0</span>
-                    <span className="landing-atm-period">{l.tierAlphaPeriod}</span>
-                  </div>
-                </div>
-
-                <div className="landing-atm-included-label">{l.alreadyIncluded}</div>
-
-                <div className="landing-pricing-features">
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-emerald"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierAlphaF1}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-emerald"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierAlphaF2}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-emerald"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierAlphaF3}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-emerald"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierAlphaF4}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-emerald"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierAlphaF5}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedTier('gen_alpha')}
-                  className="landing-atm-btn btn-atm-emerald"
-                >
-                  <span>{l.tierAlphaBtn}</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
-
-              {/* Gen Beta (Rp 20.000) - ATM Card 2 */}
-              <div className="landing-pricing-card">
-                <div className="landing-card-top">
-                  <div className="landing-device-box device-blue">
-                    <DeviceGraphic type="beta" />
-                  </div>
-                  <ShieldBadge
-                    variant="blue"
-                    topText={l.shieldBeta.split('\n')[0]}
-                    bottomText={l.shieldBeta.split('\n')[1]}
-                  />
-                </div>
-
-                <div className="landing-tier-header">
-                  <h3 className="landing-atm-tier-name">{l.tierBetaName}</h3>
-                  <p className="landing-atm-tier-desc">{l.tierBetaDesc}</p>
-                </div>
-
-                <div className="landing-atm-price-box">
-                  <span className="landing-atm-start-from">{l.startFrom}</span>
-                  <div className="landing-atm-price-row">
-                    <span className="landing-atm-currency currency-blue">Rp</span>
-                    <span className="landing-atm-num num-blue">20</span>
-                    <span className="landing-atm-cents cents-blue">.000</span>
-                    <span className="landing-atm-period">{l.tierBetaPeriod}</span>
-                  </div>
-                </div>
-
-                <div className="landing-atm-included-label">{l.alreadyIncluded}</div>
-
-                <div className="landing-pricing-features">
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-blue"><Check size={12} strokeWidth={3} /></span>
-                    <span><strong>{l.tierBetaF1}</strong></span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-blue"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierBetaF2}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-blue"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierBetaF3}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-blue"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierBetaF4}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-blue"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierBetaF5}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedTier('gen_beta')}
-                  className="landing-atm-btn btn-atm-blue"
-                >
-                  <span>{l.tierBetaBtn}</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
-
-              {/* Gen Gamma (Rp 30.000 - Pop-Out Highlight) - ATM Card 3 */}
-              <div className="landing-pricing-card landing-pricing-featured">
-                <div className="landing-card-top">
-                  <div className="landing-device-box device-red">
-                    <DeviceGraphic type="gamma" />
-                  </div>
-                  <ShieldBadge
-                    variant="red"
-                    topText={l.shieldGamma.split('\n')[0]}
-                    bottomText={l.shieldGamma.split('\n')[1]}
-                  />
-                </div>
-
-                <div className="landing-tier-header">
-                  <h3 className="landing-atm-tier-name">{l.tierGammaName}</h3>
-                  <p className="landing-atm-tier-desc">{l.tierGammaDesc}</p>
-                </div>
-
-                <div className="landing-atm-price-box">
-                  <span className="landing-atm-start-from">{l.startFrom}</span>
-                  <div className="landing-atm-price-row">
-                    <span className="landing-atm-currency currency-red">Rp</span>
-                    <span className="landing-atm-num num-red">30</span>
-                    <span className="landing-atm-cents cents-red">.000</span>
-                    <span className="landing-atm-period">{l.tierGammaPeriod}</span>
-                  </div>
-                </div>
-
-                <div className="landing-atm-included-label">{l.alreadyIncluded}</div>
-
-                <div className="landing-pricing-features">
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-red"><Check size={12} strokeWidth={3} /></span>
-                    <span><strong>{l.tierGammaF1}</strong></span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-red"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierGammaF2}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-red"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierGammaF3}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-red"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierGammaF4}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-red"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierGammaF5}</span>
-                  </div>
-                  <div className="landing-atm-feature-line">
-                    <span className="landing-atm-bullet bullet-red"><Check size={12} strokeWidth={3} /></span>
-                    <span>{l.tierGammaF6}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedTier('gen_gamma')}
-                  className="landing-atm-btn btn-atm-red"
-                >
-                  <span>{l.tierGammaBtn}</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Sprint 13 Epik 1: Anti-Slop 3-Cycle Pricing Packages Section */}
+        <PricingSection
+          isEn={lang === 'en'}
+          onSelectPlan={(tier, cycle, cfg) => {
+            setSelectedTier(tier);
+            setSelectedCycle(cycle);
+            setPricingConfig(cfg);
+          }}
+        />
 
         {/* Reliability & Security Section */}
         <section id="keunggulan" className="landing-section">
@@ -762,6 +581,9 @@ export default function LandingPage() {
       {selectedTier && (
         <RegistrationModal
           initialTier={selectedTier}
+          initialCycle={selectedCycle}
+          pricingConfig={pricingConfig}
+          referralCode={referralCode}
           onClose={() => setSelectedTier(null)}
           onSuccess={() => {
             // Keep open to show email instructions or close

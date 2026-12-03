@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabaseClient';
 import type { FeedbackMessage, Product } from '../types/pos';
 import { formatRupiah } from '../utils/format';
 import { canUseFeature } from '../utils/packageGate';
+import { evaluatePriceShield } from '../utils/priceShield';
 import BarcodeLabelModal from './BarcodeLabelModal';
 import BarcodeScanner from './BarcodeScanner';
 import BranchTransferPanel from './BranchTransferPanel';
@@ -110,9 +111,17 @@ export default function InventoryManager({
   const canUseWholesale = canUseFeature(profile, 'multi_unit_wholesale');
   const canBulkImport = canUseFeature(profile, 'bulk_csv_import');
   const canUseExpiry = canUseFeature(profile, 'expiry_alert');
+  const canPriceShield = canUseFeature(profile, 'price_shield');
+  const [shieldRoundingStep, setShieldRoundingStep] = useState<500 | 1000>(500);
   const [labelProduct, setLabelProduct] = useState<Product | null>(null);
   const [showImportModal, setShowImportModal] = useState(false);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const priceShield = evaluatePriceShield(
+    Number(form.buy_price) || 0,
+    Number(form.sell_price) || 0,
+    15,
+    shieldRoundingStep
+  );
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
@@ -518,6 +527,57 @@ export default function InventoryManager({
                   required
                 />
               </label>
+
+              {/* Sprint 13 Epik 10: ALPHOS PriceShield Margin Alert & Rupiah Rounding */}
+              {canPriceShield && priceShield.isEroded && (
+                <div
+                  style={{
+                    gridColumn: '1 / -1',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--warning-border)',
+                    background: 'var(--warning-bg)',
+                    color: 'var(--warning-text)',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    fontSize: '0.84rem',
+                  }}
+                  role="alert"
+                >
+                  <div>
+                    <strong>ALPHOS PriceShield: Margin tergerus ({priceShield.currentMarginPercent.toFixed(1)}%)</strong>
+                    <div>
+                      Saran harga jual siap kembalian ({shieldRoundingStep === 1000 ? 'per Rp 1.000' : 'per Rp 500'}):{' '}
+                      <strong>{formatRupiah(priceShield.suggestedPrice)}</strong> (margin baru{' '}
+                      {priceShield.newMarginPercent.toFixed(1)}%)
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <select
+                      aria-label="Pembulatan Rupiah PriceShield"
+                      className="input"
+                      style={{ width: 'auto', padding: '4px 8px', fontSize: '0.8rem' }}
+                      value={shieldRoundingStep}
+                      onChange={(e) => setShieldRoundingStep(Number(e.target.value) === 1000 ? 1000 : 500)}
+                    >
+                      <option value={500}>Bulatkan Rp 500</option>
+                      <option value={1000}>Bulatkan Rp 1.000</option>
+                    </select>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() =>
+                        setForm((prev) => ({ ...prev, sell_price: String(priceShield.suggestedPrice) }))
+                      }
+                    >
+                      Terapkan Harga Baru
+                    </button>
+                  </div>
+                </div>
+              )}
               <label>
                 Stok Awal
                 <input

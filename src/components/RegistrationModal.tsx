@@ -12,12 +12,18 @@ import {
 } from 'lucide-react';
 import type { PackageTier, SubscriptionRegistration } from '../utils/subscriptionStorage';
 import { saveLocalRegistration } from '../utils/subscriptionStorage';
+import type { BillingCycle, PlatformPricingConfig } from '../types/pos';
+import { DEFAULT_PRICING_CONFIG, resolveTierPrice } from '../utils/subscriptionPricing';
+import { formatRupiah } from '../utils/format';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useThemeLang } from '../contexts/useThemeLang';
 import TermsAndPrivacyModal, { TERMS_VERSION } from './TermsAndPrivacyModal';
 
 interface RegistrationModalProps {
   initialTier: PackageTier;
+  initialCycle?: BillingCycle;
+  pricingConfig?: PlatformPricingConfig;
+  referralCode?: string;
   onClose: () => void;
   onSuccess?: (reg: SubscriptionRegistration) => void;
 }
@@ -51,10 +57,18 @@ const TIER_DETAILS: Record<
   },
 };
 
-export default function RegistrationModal({ initialTier, onClose, onSuccess }: RegistrationModalProps) {
+export default function RegistrationModal({
+  initialTier,
+  initialCycle = 'monthly',
+  pricingConfig = DEFAULT_PRICING_CONFIG,
+  referralCode = '',
+  onClose,
+  onSuccess,
+}: RegistrationModalProps) {
   const { lang } = useThemeLang();
   const isEn = lang === 'en';
   const tier = initialTier;
+  const activeCycle: BillingCycle = tier === 'gen_alpha' ? 'free' : initialCycle === 'free' ? 'monthly' : initialCycle;
 
   const [fullName, setFullName] = useState('');
   const [storeName, setStoreName] = useState('');
@@ -68,7 +82,19 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
   const [errorMsg, setErrorMsg] = useState('');
   const [successReg, setSuccessReg] = useState<SubscriptionRegistration | null>(null);
 
-  const currentTierInfo = TIER_DETAILS[tier];
+  const baseTierInfo = TIER_DETAILS[tier];
+  const resolvedPaid =
+    tier === 'gen_beta' || tier === 'gen_gamma'
+      ? resolveTierPrice(tier, activeCycle === 'free' ? 'monthly' : activeCycle, pricingConfig)
+      : null;
+  const currentTierInfo = resolvedPaid
+    ? {
+        ...baseTierInfo,
+        amount: resolvedPaid.amount,
+        priceText: `${formatRupiah(resolvedPaid.amount)} ${resolvedPaid.periodLabelId}`,
+        badge: resolvedPaid.stampLabel || baseTierInfo.badge,
+      }
+    : baseTierInfo;
   const isFree = tier === 'gen_alpha';
 
   useEffect(() => {
@@ -135,6 +161,8 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
               phone: phone.trim(),
               username: username.trim().toLowerCase(),
               package_tier: tier,
+              billing_cycle: activeCycle,
+              referral_code: referralCode || null,
               amount: currentTierInfo.amount,
               payment_method: 'midtrans_snap',
               status: 'PENDING_APPROVAL',
@@ -155,6 +183,8 @@ export default function RegistrationModal({ initialTier, onClose, onSuccess }: R
           body: JSON.stringify({
             orderId,
             grossAmount: currentTierInfo.amount,
+            packageTier: tier,
+            billingCycle: activeCycle,
             customerName: fullName.trim(),
             email: email.trim().toLowerCase(),
             phone: phone.trim(),

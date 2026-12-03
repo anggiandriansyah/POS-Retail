@@ -42,6 +42,12 @@ import {
   publishCustomerDisplayLocal,
   publishCustomerDisplayWireless,
 } from '../utils/customerDisplay';
+import {
+  generateScannerPairingCode,
+  getPocketScannerTopic,
+  type PocketScanAckPayload,
+  type PocketScanPayload,
+} from '../utils/pocketScanner';
 import { calculateOrderPricing } from '../utils/pricing';
 import {
   getOfflineQueue,
@@ -115,7 +121,9 @@ export default function PosCashier({
   // Sprint 12 Epik 6 & 9: TwinScreen Customer Display & SpeedDesk Screen Lock
   const canTwinLocal = canUseFeature(profile, 'twinscreen_local');
   const canTwinWireless = canUseFeature(profile, 'twinscreen_wireless');
+  const canPocketScanner = canUseFeature(profile, 'pocket_scanner');
   const [cfdPairingCode, setCfdPairingCode] = useState('');
+  const [pocketScannerCode, setPocketScannerCode] = useState('');
   const [screenLocked, setScreenLocked] = useState(false);
   const [unlockPin, setUnlockPin] = useState('');
   const [lockError, setLockError] = useState('');
@@ -368,6 +376,65 @@ export default function PosCashier({
       setCfdPairingCode(generatePairingCode());
     }
     window.open('/customer-display', 'alphos_twinscreen', 'noopener,width=900,height=640');
+  }
+
+  // Sprint 13 Epik 9: Listen to wireless ALPHOS PocketScanner (/pocket-scanner)
+  useEffect(() => {
+    if (!canPocketScanner || !pocketScannerCode) return;
+    const topic = getPocketScannerTopic(pocketScannerCode);
+
+    const onIncomingScan = (payload: PocketScanPayload): PocketScanAckPayload => {
+      const clean = (payload.barcode || '').trim();
+      const matched = products.find((p) => p.barcode.toLowerCase() === clean.toLowerCase());
+      if (matched) {
+        handleBarcodeScan(matched.barcode);
+        return { barcode: clean, found: true, productName: matched.name, price: matched.sell_price };
+      }
+      setFeedback({ type: 'error', text: `PocketScanner: barcode "${clean}" tidak ditemukan.` });
+      return { barcode: clean, found: false };
+    };
+
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      bc = new BroadcastChannel(topic);
+      bc.onmessage = (ev) => {
+        if (ev.data?.type === 'scan' && ev.data.payload) {
+          const ack = onIncomingScan(ev.data.payload as PocketScanPayload);
+          bc?.postMessage({ type: 'ack', payload: ack });
+        }
+      };
+    }
+
+    let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
+    if (supabase) {
+      channel = supabase.channel(topic);
+      channel
+        .on('broadcast', { event: 'scan_barcode' }, ({ payload }) => {
+          const ack = onIncomingScan(payload as PocketScanPayload);
+          void channel?.send({ type: 'broadcast', event: 'scan_ack', payload: ack });
+        })
+        .subscribe();
+    }
+
+    return () => {
+      if (bc) bc.close();
+      if (channel && supabase) void supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canPocketScanner, pocketScannerCode, products]);
+
+  function handleTogglePocketScanner() {
+    if (!canPocketScanner) return;
+    if (pocketScannerCode) {
+      setPocketScannerCode('');
+      return;
+    }
+    const nextCode = generateScannerPairingCode();
+    setPocketScannerCode(nextCode);
+    setFeedback({
+      type: 'success',
+      text: `PocketScanner aktif! Buka /pocket-scanner di HP lalu masukkan kode ${nextCode}.`,
+    });
   }
 
   function handleUnlockScreen() {
@@ -860,6 +927,16 @@ export default function PosCashier({
                   title="Buka Layar Pelanggan (ALPHOS TwinScreen)"
                 >
                   <Monitor size={14} /> {cfdPairingCode ? `TwinScreen (${cfdPairingCode})` : 'Layar Pelanggan'}
+                </button>
+              )}
+              {canPocketScanner && (
+                <button
+                  type="button"
+                  className={`btn btn-sm ${pocketScannerCode ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={handleTogglePocketScanner}
+                  title="Hubungkan HP sebagai Pistol Barcode Nirkabel (/pocket-scanner)"
+                >
+                  <QrCode size={14} /> {pocketScannerCode ? `Scanner HP (${pocketScannerCode})` : 'PocketScanner'}
                 </button>
               )}
               <button

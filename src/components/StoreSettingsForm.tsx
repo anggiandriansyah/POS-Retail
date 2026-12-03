@@ -31,6 +31,7 @@ import {
 import { canUseFeature } from '../utils/packageGate';
 import AlphosLogo from './AlphosLogo';
 import ReceiptContent from './ReceiptContent';
+import OwnerSubscriptionPanel from './OwnerSubscriptionPanel';
 
 const RECEIPT_THEME_OPTIONS: Array<{
   id: ReceiptTheme;
@@ -886,6 +887,8 @@ export default function StoreSettingsForm() {
           {isFreePlan && <p className="receipt-watermark">Powered by ALPHOS Smart POS</p>}
         </div>
       </section>
+
+      <OwnerSubscriptionPanel profile={profile} storeName={previewName} />
     </div>
   );
 }

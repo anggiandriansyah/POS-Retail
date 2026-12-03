@@ -49,8 +49,8 @@ const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 });
 
 describe('Unit Tests - src/utils/format.ts', () => {
-  it('APP_VERSION should be 1.11.0 (Sprint 12 Retail Intelligence v1.11.0)', () => {
-    assert.equal(APP_VERSION, '1.11.0');
+  it('APP_VERSION should be 1.12.0 (Sprint 13 Subscription & Retail Growth v1.12.0)', () => {
+    assert.equal(APP_VERSION, '1.12.0');
   });
 
   it('STORE_INFO provides non-placeholder ALPHOS defaults', () => {

@@ -31,6 +31,7 @@ import { APP_VERSION, STORE_INFO, formatErrorMessage } from '../utils/format';
 import AlphosLogo from './AlphosLogo';
 import LoginPage from './LoginPage';
 import OnboardingGuide from './OnboardingGuide';
+import SubscriptionBanner from './SubscriptionBanner';
 import ThemeLangToggles from './ThemeLangToggles';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -427,6 +428,11 @@ export function AuthenticatedAppContent() {
             }}
           />
         )}
+
+        <SubscriptionBanner
+          profile={profile}
+          onOpenBilling={() => setActiveTab('settings')}
+        />
 
         {loadingProducts && products.length === 0 ? (
           <div className="card">

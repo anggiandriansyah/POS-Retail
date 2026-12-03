@@ -20,6 +20,42 @@ export type PaymentMethod = 'cash' | 'qris' | 'transfer';
 
 export type ReceiptTheme = 'thermal_classic' | 'wholesale_tabular' | 'eco_slim';
 
+export type BillingCycle = 'free' | 'monthly' | 'yearly' | 'lifetime';
+export type SubscriptionStatus = 'trial' | 'active' | 'grace' | 'free';
+
+export interface PlatformPricingConfig {
+  id: number;
+  lifetime_promo_active: boolean;
+  lifetime_promo_quota: number;
+  lifetime_promo_claimed: number;
+  beta_monthly_price: number;
+  beta_yearly_price: number;
+  beta_lifetime_price: number;
+  beta_lifetime_promo_price: number;
+  gamma_monthly_price: number;
+  gamma_yearly_price: number;
+  gamma_lifetime_price: number;
+  gamma_lifetime_promo_price: number;
+  updated_at?: string;
+}
+
+export interface SubscriptionInvoice {
+  id: string;
+  owner_id?: string | null;
+  invoice_no: string;
+  store_name: string;
+  owner_email?: string | null;
+  package_tier: string;
+  billing_cycle: BillingCycle | string;
+  amount: number;
+  is_promo_price?: boolean;
+  midtrans_order_id?: string | null;
+  period_start: string;
+  period_end?: string | null;
+  paid_at: string;
+  created_at: string;
+}
+
 export interface StoreSettings {
   id?: number;
   store_name: string;
@@ -29,6 +65,8 @@ export interface StoreSettings {
   receipt_logo_url?: string | null;
   receipt_theme?: ReceiptTheme;
   print_cashier_copy?: boolean;
+  min_margin_percent?: number;
+  price_rounding_step?: number;
   owner_pin?: string | null;
   midtrans_server_key?: string | null;
   midtrans_client_key?: string | null;
@@ -159,11 +197,19 @@ export interface Profile {
   full_name: string;
   username?: string | null;
   email?: string | null;
+  phone?: string | null;
+  store_name?: string | null;
   role: UserRole;
   owner_id?: string | null;
   created_by?: string | null;
   is_active?: boolean;
   subscription_tier?: 'gen_alpha' | 'gen_beta' | 'gen_gamma' | string | null;
+  subscription_status?: SubscriptionStatus | string | null;
+  billing_cycle?: BillingCycle | string | null;
+  trial_ends_at?: string | null;
+  subscription_expires_at?: string | null;
+  referral_code?: string | null;
+  referred_by_code?: string | null;
   terms_accepted?: boolean;
   terms_version?: string | null;
   terms_accepted_at?: string | null;
