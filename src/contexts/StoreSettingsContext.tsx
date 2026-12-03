@@ -43,6 +43,11 @@ function normalizeStoreSettings(raw: Partial<StoreSettings> | null | undefined):
     phone,
     footer_note: footerNote,
     receipt_logo_url: receiptLogoUrl,
+    receipt_theme:
+      raw?.receipt_theme === 'wholesale_tabular' || raw?.receipt_theme === 'eco_slim'
+        ? raw.receipt_theme
+        : 'thermal_classic',
+    print_cashier_copy: Boolean(raw?.print_cashier_copy),
     owner_pin:
       typeof raw?.owner_pin === 'string' && raw.owner_pin.trim() ? raw.owner_pin.trim() : '123456',
     midtrans_server_key:

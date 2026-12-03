@@ -21,8 +21,11 @@ import { canUseFeature } from '../utils/packageGate';
 import { recordAuditLog } from '../utils/auditLog';
 import AuditLogPanel from './AuditLogPanel';
 import CustomerLoyaltyPanel from './CustomerLoyaltyPanel';
+import FinancialReportSheet from './FinancialReportSheet';
 import OpexProfitPanel from './OpexProfitPanel';
 import ReturnModal from './ReturnModal';
+import StaffTrustPanel from './StaffTrustPanel';
+import StockIQPanel from './StockIQPanel';
 
 interface TodayTransactionSummary {
   total_amount: number;
@@ -494,6 +497,14 @@ export default function ReportsView({ products, onOpenReceipt }: ReportsViewProp
             transactionCount={summary.todayCount}
             storeName={settings.store_name}
           />
+          <FinancialReportSheet
+            storeName={settings.store_name}
+            transactions={transactions}
+            grossRevenue={summary.todayRevenue}
+            grossProfit={summary.todayProfit}
+          />
+          <StockIQPanel products={products} />
+          <StaffTrustPanel transactions={transactions} />
           <CustomerLoyaltyPanel />
           <AuditLogPanel />
         </>

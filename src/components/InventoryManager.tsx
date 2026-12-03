@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, Barcode, Edit2, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Barcode, Edit2, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import { useThemeLang } from '../contexts/useThemeLang';
 import { supabase } from '../lib/supabaseClient';
@@ -11,7 +11,9 @@ import { canUseFeature } from '../utils/packageGate';
 import BarcodeLabelModal from './BarcodeLabelModal';
 import BarcodeScanner from './BarcodeScanner';
 import BranchTransferPanel from './BranchTransferPanel';
+import BulkProductImportModal from './BulkProductImportModal';
 import PromoBundleManager from './PromoBundleManager';
+import StockOpnamePanel from './StockOpnamePanel';
 import SupplierPurchaseManager from './SupplierPurchaseManager';
 
 interface ProductFormState {
@@ -26,6 +28,7 @@ interface ProductFormState {
   variants_text: string;
   units_text: string;
   wholesale_text: string;
+  expiry_date: string;
 }
 
 const EMPTY_FORM: ProductFormState = {
@@ -40,6 +43,7 @@ const EMPTY_FORM: ProductFormState = {
   variants_text: '',
   units_text: '',
   wholesale_text: '',
+  expiry_date: '',
 };
 
 function parseVariantsInput(raw: string) {
@@ -104,7 +108,10 @@ export default function InventoryManager({
   const canPrintBarcode = canUseFeature(profile, 'barcode_labels');
   const canUseVariants = canUseFeature(profile, 'product_variants');
   const canUseWholesale = canUseFeature(profile, 'multi_unit_wholesale');
+  const canBulkImport = canUseFeature(profile, 'bulk_csv_import');
+  const canUseExpiry = canUseFeature(profile, 'expiry_alert');
   const [labelProduct, setLabelProduct] = useState<Product | null>(null);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -224,6 +231,7 @@ export default function InventoryManager({
             wholesale_tiers: parseWholesaleInput(form.wholesale_text),
           }
         : {}),
+      ...(canUseExpiry ? { expiry_date: form.expiry_date.trim() || null } : {}),
     };
 
     try {
@@ -303,6 +311,7 @@ export default function InventoryManager({
       wholesale_text: (product.wholesale_tiers || [])
         .map((t) => `${t.min_qty}:${t.unit_price}`)
         .join(', '),
+      expiry_date: product.expiry_date || '',
     });
     setShowForm(true);
   }
@@ -423,17 +432,29 @@ export default function InventoryManager({
       <section className="card">
         <div className="section-header">
           <h2>Daftar Produk ({products.length})</h2>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              setForm(EMPTY_FORM);
-              setShowForm((prev) => !prev);
-            }}
-          >
-            <Plus size={16} />
-            <span>{showForm ? 'Tutup Form' : 'Tambah Produk'}</span>
-          </button>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {canBulkImport && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setShowImportModal(true)}
+              >
+                <FileSpreadsheet size={16} />
+                <span>Import CSV</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setForm(EMPTY_FORM);
+                setShowForm((prev) => !prev);
+              }}
+            >
+              <Plus size={16} />
+              <span>{showForm ? 'Tutup Form' : 'Tambah Produk'}</span>
+            </button>
+          </div>
         </div>
 
         {showForm && (
@@ -550,6 +571,16 @@ export default function InventoryManager({
                   placeholder="Contoh: 5:14000, 10:13000"
                   className="input"
                   disabled={!canUseWholesale}
+                />
+              </label>
+              <label>
+                Tanggal Kadaluarsa {canUseExpiry ? '(Opsional)' : '(Gen Beta)'}
+                <input
+                  type="date"
+                  value={form.expiry_date}
+                  onChange={(e) => setForm({ ...form, expiry_date: e.target.value })}
+                  className="input"
+                  disabled={!canUseExpiry}
                 />
               </label>
             </div>
@@ -679,10 +710,22 @@ export default function InventoryManager({
 
       <PromoBundleManager />
 
+      <StockOpnamePanel
+        products={products}
+        onProductsChanged={onProductsChanged}
+      />
+
       <BranchTransferPanel
         products={products}
         onProductsChanged={onProductsChanged}
       />
+
+      {showImportModal && (
+        <BulkProductImportModal
+          onClose={() => setShowImportModal(false)}
+          onImported={onProductsChanged}
+        />
+      )}
 
       {labelProduct && (
         <BarcodeLabelModal product={labelProduct} onClose={() => setLabelProduct(null)} />

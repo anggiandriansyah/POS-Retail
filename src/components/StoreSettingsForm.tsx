@@ -121,6 +121,7 @@ export default function StoreSettingsForm() {
 
   const isAdmin = isAdminRole(profile?.role);
   const isFreePlan = !canUseFeature(profile, 'custom_receipt_logo');
+  const canChooseReceiptTheme = canUseFeature(profile, 'receipt_themes');
   const canUseDynamicQris = canUseFeature(profile, 'dynamic_qris_pos');
 
   const [storeName, setStoreName] = useState(settings.store_name);
@@ -128,6 +129,8 @@ export default function StoreSettingsForm() {
   const [phone, setPhone] = useState(settings.phone);
   const [footerNote, setFooterNote] = useState(settings.footer_note);
   const [receiptLogoUrl, setReceiptLogoUrl] = useState<string | null>(settings.receipt_logo_url ?? null);
+  const [receiptTheme, setReceiptTheme] = useState(settings.receipt_theme || 'thermal_classic');
+  const [printCashierCopy, setPrintCashierCopy] = useState(Boolean(settings.print_cashier_copy));
   const [ownerPin, setOwnerPin] = useState(settings.owner_pin || '123456');
   const [midtransServerKey, setMidtransServerKey] = useState(settings.midtrans_server_key || '');
   const [midtransClientKey, setMidtransClientKey] = useState(settings.midtrans_client_key || '');
@@ -155,6 +158,8 @@ export default function StoreSettingsForm() {
       setPhone(settings.phone);
       setFooterNote(settings.footer_note);
       setReceiptLogoUrl(settings.receipt_logo_url ?? null);
+      setReceiptTheme(settings.receipt_theme || 'thermal_classic');
+      setPrintCashierCopy(Boolean(settings.print_cashier_copy));
       setOwnerPin(settings.owner_pin || '123456');
       setMidtransServerKey(settings.midtrans_server_key || '');
       setMidtransClientKey(settings.midtrans_client_key || '');
@@ -275,6 +280,8 @@ export default function StoreSettingsForm() {
             phone: phone.trim(),
             footer_note: footerNote.trim(),
             receipt_logo_url: isFreePlan ? (settings.receipt_logo_url ?? null) : (receiptLogoUrl || null),
+            receipt_theme: canChooseReceiptTheme ? receiptTheme : 'thermal_classic',
+            print_cashier_copy: printCashierCopy,
             owner_pin: ownerPin.trim() || '123456',
             midtrans_server_key: canUseDynamicQris ? (midtransServerKey.trim() || null) : (settings.midtrans_server_key ?? null),
             midtrans_client_key: canUseDynamicQris ? (midtransClientKey.trim() || null) : (settings.midtrans_client_key ?? null),
@@ -547,6 +554,49 @@ export default function StoreSettingsForm() {
           </div>
 
           {/* SPRINT 5: Anti-Fraud Role-Based Discount Control */}
+          {/* SPRINT 12 Epik 10: Tampilan & Format Struk + Salinan Kasir */}
+          <div className="settings-tax-section" style={{ borderTop: '1px solid var(--border)', paddingTop: '1.25rem' }}>
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span>Tampilan & Format Struk Fisik</span>
+              {!canChooseReceiptTheme && (
+                <span className="badge badge-warning">Tema Tambahan di Gen Beta/Gamma</span>
+              )}
+            </h3>
+            <div className="form-grid" style={{ marginTop: '8px' }}>
+              <label>
+                Pilih Tema Struk Cetak
+                <select
+                  className="input"
+                  value={receiptTheme}
+                  onChange={(e) =>
+                    setReceiptTheme(
+                      e.target.value as 'thermal_classic' | 'wholesale_tabular' | 'eco_slim'
+                    )
+                  }
+                  disabled={!canChooseReceiptTheme || saving}
+                >
+                  <option value="thermal_classic">Standar Ritel (Default - 2 Baris + QR Tengah)</option>
+                  <option value="wholesale_tabular">Faktur Grosir (Tabel Kolom + Info Hemat)</option>
+                  <option value="eco_slim">Hemat Kertas (1 Baris Cepat + QR Ringkas)</option>
+                </select>
+              </label>
+            </div>
+            <label className="settings-toggle-row" style={{ marginTop: '10px' }}>
+              <div>
+                <strong>Cetak Otomatis Salinan Kasir</strong>
+                <span className="muted-text" style={{ display: 'block', fontSize: '0.8rem' }}>
+                  Menyertakan sobekan ringkas *** SALINAN KASIR *** tanpa QR untuk arsip laci saat mencetak struk.
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={printCashierCopy}
+                onChange={(e) => setPrintCashierCopy(e.target.checked)}
+                disabled={saving}
+              />
+            </label>
+          </div>
+
           <div className="settings-tax-section" style={{ borderTop: '1px solid var(--border)', paddingTop: '1.25rem' }}>
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <ShieldCheck size={16} /> Anti-Fraud: Kontrol Diskon Kasir

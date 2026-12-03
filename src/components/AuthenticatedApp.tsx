@@ -45,6 +45,7 @@ const OwnerShifts = dynamic(() => import('./OwnerShifts'), { ssr: false });
 const StaffManager = dynamic(() => import('./StaffManager'), { ssr: false });
 const StoreSettingsForm = dynamic(() => import('./StoreSettingsForm'), { ssr: false });
 const ReceiptModal = dynamic(() => import('./ReceiptModal'), { ssr: false });
+const SoftwareUpdatesModal = dynamic(() => import('./SoftwareUpdatesModal'), { ssr: false });
 const SuperadminHub = dynamic(() => import('./SuperadminHub').then(m => m.SuperadminHub), { ssr: false });
 const VisualAnalytics = dynamic(() => import('./VisualAnalytics').then(m => m.VisualAnalytics), { ssr: false });
 const SmartNotificationCenter = dynamic(() => import('./SmartNotificationCenter').then(m => m.SmartNotificationCenter), { ssr: false });
@@ -80,6 +81,7 @@ export function AuthenticatedAppContent() {
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [error, setError] = useState('');
   const [receiptData, setReceiptData] = useState<ReceiptModalData | null>(null);
+  const [showUpdatesModal, setShowUpdatesModal] = useState(false);
   const [forcePosView, setForcePosView] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuBtnRef = useRef<HTMLButtonElement>(null);
@@ -203,7 +205,21 @@ export function AuthenticatedAppContent() {
                 {isDevEnv && <span className="env-badge">DEV</span>}
               </h1>
               <span className="muted-text brand-subtitle">
-                {dict.appSubtitle} • <code>v{APP_VERSION}</code>
+                {dict.appSubtitle} •{' '}
+                <button
+                  type="button"
+                  onClick={() => setShowUpdatesModal(true)}
+                  title="Lihat Apa yang Baru di ALPHOS"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
+                    cursor: 'pointer',
+                    color: 'inherit',
+                  }}
+                >
+                  <code>v{APP_VERSION}</code>
+                </button>
               </span>
             </div>
           </div>
@@ -456,6 +472,9 @@ export function AuthenticatedAppContent() {
       </main>
 
       <ReceiptModal receiptData={receiptData} onClose={() => setReceiptData(null)} />
+      {showUpdatesModal && (
+        <SoftwareUpdatesModal onClose={() => setShowUpdatesModal(false)} />
+      )}
     </div>
   );
 }

@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, MessageCircle, Printer, X } from 'lucide-react';
+import { Bluetooth, Check, Copy, ExternalLink, FileText, MessageCircle, Printer, X } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import { useStoreSettings } from '../contexts/useStoreSettings';
 import { useThemeLang } from '../contexts/useThemeLang';
 import type { ReceiptModalData } from '../types/pos';
 import { STORE_INFO, formatRupiah } from '../utils/format';
+import { printReceiptViaBluetooth } from '../utils/thermalPrinter';
 import ReceiptContent, { type ReceiptStoreInfo } from './ReceiptContent';
 
 export interface ReceiptModalProps {
@@ -22,6 +23,9 @@ export default function ReceiptModal({
 }: ReceiptModalProps) {
   const [copied, setCopied] = useState(false);
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
+  const [btStatus, setBtStatus] = useState<string | null>(null);
+  const [btPrinting, setBtPrinting] = useState(false);
+  const [printCopyOnly, setPrintCopyOnly] = useState(false);
   const { profile } = useAuth();
   const { settings } = useStoreSettings();
   const isFreePlan =
@@ -133,12 +137,32 @@ export default function ReceiptModal({
           </button>
         </div>
 
-        <ReceiptContent
-          transaction={transaction}
-          items={items}
-          storeInfo={effectiveStore}
-          isFreePlan={isFreePlan}
-        />
+        {!printCopyOnly && (
+          <ReceiptContent
+            transaction={transaction}
+            items={items}
+            storeInfo={effectiveStore}
+            isFreePlan={isFreePlan}
+          />
+        )}
+
+        {(printCopyOnly || Boolean(settings.print_cashier_copy)) && (
+          <div style={{ marginTop: printCopyOnly ? 0 : '12px' }}>
+            <ReceiptContent
+              transaction={transaction}
+              items={items}
+              storeInfo={effectiveStore}
+              isFreePlan={isFreePlan}
+              isCashierCopy
+            />
+          </div>
+        )}
+
+        {btStatus && (
+          <div className="alert alert-success no-print" style={{ marginTop: '0.75rem' }}>
+            {btStatus}
+          </div>
+        )}
 
         {fallbackUrl && (
           <div className="alert alert-success no-print" style={{ marginTop: '0.75rem', wordBreak: 'break-all' }}>
@@ -150,12 +174,47 @@ export default function ReceiptModal({
           <button type="button" className="btn btn-primary" onClick={handleSendWhatsApp}>
             <MessageCircle size={16} /> {r.sendWhatsapp}
           </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              setPrintCopyOnly(false);
+              setTimeout(() => window.print(), 60);
+            }}
+          >
+            <Printer size={16} /> {dict.printSavePdf}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              setPrintCopyOnly((prev) => !prev);
+            }}
+          >
+            <FileText size={16} /> {printCopyOnly ? 'Tampilkan Struk Pembeli' : 'Cetak Salinan Kasir'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            disabled={btPrinting}
+            onClick={async () => {
+              setBtPrinting(true);
+              setBtStatus(null);
+              const res = await printReceiptViaBluetooth(
+                transaction,
+                items,
+                effectiveStore,
+                printCopyOnly
+              );
+              setBtStatus(res.message);
+              setBtPrinting(false);
+            }}
+          >
+            <Bluetooth size={16} /> {btPrinting ? 'Mencetak...' : 'Bluetooth 58mm'}
+          </button>
           <button type="button" className="btn btn-outline" onClick={handleCopyLink}>
             {copied ? <Check size={16} /> : <Copy size={16} />}
             <span>{copied ? r.linkCopied : r.copyLink}</span>
-          </button>
-          <button type="button" className="btn btn-outline" onClick={() => window.print()}>
-            <Printer size={16} /> {dict.printSavePdf}
           </button>
           <a
             href={receiptPath}

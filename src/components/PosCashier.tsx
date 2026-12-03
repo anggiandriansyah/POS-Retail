@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Lock,
   Minus,
+  Monitor,
   PauseCircle,
   PlayCircle,
   Plus,
@@ -35,6 +36,12 @@ import {
 } from '../types/pos';
 import { formatRupiah, generateInvoiceNumber, formatErrorMessage } from '../utils/format';
 import { canUseFeature } from '../utils/packageGate';
+import { recordAuditLog } from '../utils/auditLog';
+import {
+  getSmartCashDenominations,
+  publishCustomerDisplayLocal,
+  publishCustomerDisplayWireless,
+} from '../utils/customerDisplay';
 import { calculateOrderPricing } from '../utils/pricing';
 import {
   getOfflineQueue,
@@ -49,6 +56,10 @@ export interface PosCashierProps {
   onProductsChanged: () => Promise<void>;
   onCheckoutSuccess: (data: ReceiptModalData) => void;
   onGoToShift?: () => void;
+}
+
+function generatePairingCode(): string {
+  return Math.random().toString(36).slice(2, 8).toUpperCase();
 }
 
 export default function PosCashier({
@@ -100,6 +111,14 @@ export default function PosCashier({
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [promos, setPromos] = useState<Promo[]>([]);
   const [voucherInput, setVoucherInput] = useState('');
+
+  // Sprint 12 Epik 6 & 9: TwinScreen Customer Display & SpeedDesk Screen Lock
+  const canTwinLocal = canUseFeature(profile, 'twinscreen_local');
+  const canTwinWireless = canUseFeature(profile, 'twinscreen_wireless');
+  const [cfdPairingCode, setCfdPairingCode] = useState('');
+  const [screenLocked, setScreenLocked] = useState(false);
+  const [unlockPin, setUnlockPin] = useState('');
+  const [lockError, setLockError] = useState('');
 
   useEffect(() => {
     if (!supabase) return;
@@ -301,6 +320,76 @@ export default function PosCashier({
   );
 
   const totalAmount = pricing.totalAmount;
+
+  // Broadcast live cart / QRIS state to ALPHOS TwinScreen (/customer-display)
+  useEffect(() => {
+    if (!canTwinLocal) return;
+    const activeMember = customers.find((c) => c.id === selectedCustomerId);
+    const payload = {
+      mode: qrisModalData
+        ? ('qris' as const)
+        : cart.length > 0
+          ? ('cart' as const)
+          : ('idle' as const),
+      storeName: settings.store_name,
+      items: cart.map((item) => ({
+        name: item.name,
+        qty: item.qty,
+        price: item.sell_price,
+        subtotal: item.sell_price * item.qty,
+      })),
+      subtotal: pricing.subtotalAmount,
+      discount: pricing.orderDiscountAmount,
+      total: totalAmount,
+      memberName: activeMember?.name || null,
+      qrisUrl: qrisModalData?.qrUrl || null,
+      promos: promos.slice(0, 3).map((p) => ({ name: p.name, code: p.code })),
+      updatedAt: 0,
+    };
+    publishCustomerDisplayLocal(payload);
+    if (canTwinWireless && cfdPairingCode) {
+      void publishCustomerDisplayWireless(supabase, cfdPairingCode, payload);
+    }
+  }, [
+    canTwinLocal,
+    canTwinWireless,
+    cart,
+    cfdPairingCode,
+    customers,
+    pricing.orderDiscountAmount,
+    pricing.subtotalAmount,
+    promos,
+    qrisModalData,
+    selectedCustomerId,
+    settings.store_name,
+    totalAmount,
+  ]);
+
+  function handleOpenTwinScreen() {
+    if (!canTwinLocal) return;
+    if (canTwinWireless && !cfdPairingCode) {
+      setCfdPairingCode(generatePairingCode());
+    }
+    window.open('/customer-display', 'alphos_twinscreen', 'noopener,width=900,height=640');
+  }
+
+  function handleUnlockScreen() {
+    const expected = (settings.owner_pin || '123456').trim();
+    if (unlockPin.trim() !== expected) {
+      setLockError('PIN salah. Masukkan PIN Otorisasi Toko untuk membuka layar.');
+      void recordAuditLog(supabase, {
+        actorName: profile?.full_name || profile?.username || 'Kasir',
+        actorRole: profile?.role || 'kasir',
+        action: 'SCREEN_UNLOCK_FAILED',
+        entity: 'pos_cashier',
+        details: 'Percobaan buka kunci layar kasir dengan PIN salah',
+      });
+      return;
+    }
+    setScreenLocked(false);
+    setUnlockPin('');
+    setLockError('');
+  }
 
   function handleApplyVoucher() {
     const code = voucherInput.trim().toUpperCase();
@@ -766,6 +855,28 @@ export default function PosCashier({
               <ShoppingCart size={20} /> Keranjang ({cart.reduce((s, i) => s + i.qty, 0)})
             </h2>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              {canTwinLocal && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={handleOpenTwinScreen}
+                  title="Buka Layar Pelanggan (ALPHOS TwinScreen)"
+                >
+                  <Monitor size={14} /> {cfdPairingCode ? `TwinScreen (${cfdPairingCode})` : 'Layar Pelanggan'}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  setScreenLocked(true);
+                  setUnlockPin('');
+                  setLockError('');
+                }}
+                title="Kunci Layar Kasir Sementara (Mode Parkir)"
+              >
+                <Lock size={14} /> Kunci
+              </button>
               {canHoldBill && heldBills.length > 0 && (
                 <button
                   type="button"
@@ -1163,21 +1274,17 @@ export default function PosCashier({
                   />
                 </label>
                 <div className="quick-cash">
-                  <button
-                    type="button"
-                    className="chip"
-                    onClick={() => setCashReceived(String(totalAmount))}
-                  >
-                    Uang Pas
-                  </button>
-                  {[20000, 50000, 100000].map((val) => (
+                  {(getSmartCashDenominations(totalAmount).length > 0
+                    ? getSmartCashDenominations(totalAmount)
+                    : [20000, 50000, 100000]
+                  ).map((val) => (
                     <button
                       key={val}
                       type="button"
                       className="chip"
                       onClick={() => setCashReceived(String(val))}
                     >
-                      {formatRupiah(val)}
+                      {val === totalAmount && totalAmount > 0 ? `Pas (${formatRupiah(val)})` : formatRupiah(val)}
                     </button>
                   ))}
                 </div>
@@ -1254,6 +1361,35 @@ export default function PosCashier({
                 <RefreshCw size={14} /> {qrisLoading ? 'Mengecek...' : 'Cek Status Pembayaran'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {screenLocked && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Layar Kasir Terkunci">
+          <div className="modal-card" style={{ maxWidth: '360px', textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px', color: 'var(--primary)' }}>
+              <Lock size={30} />
+            </div>
+            <h3 style={{ margin: '0 0 6px' }}>Layar Kasir Terkunci</h3>
+            <p className="muted-text" style={{ margin: '0 0 14px', fontSize: '0.84rem' }}>
+              Keranjang belanja Anda aman tersimpan. Masukkan PIN Otorisasi Toko untuk melanjutkan.
+            </p>
+            {lockError && <div className="alert alert-error">{lockError}</div>}
+            <input
+              type="password"
+              className="input"
+              maxLength={8}
+              value={unlockPin}
+              onChange={(e) => setUnlockPin(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleUnlockScreen();
+              }}
+              placeholder="Masukkan PIN (default: 123456)"
+              style={{ textAlign: 'center', letterSpacing: '0.2em', marginBottom: '12px' }}
+            />
+            <button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={handleUnlockScreen}>
+              Buka Kunci Kasir
+            </button>
           </div>
         </div>
       )}
