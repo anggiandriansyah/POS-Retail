@@ -13,6 +13,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   phone: STORE_INFO.phone,
   footer_note: STORE_INFO.footerNote,
   receipt_logo_url: null,
+  receipt_theme: 'thermal_classic',
+  print_cashier_copy: false,
   owner_pin: '123456',
   midtrans_server_key: null,
   midtrans_client_key: null,

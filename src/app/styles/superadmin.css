@@ -104,7 +104,7 @@
 
 .superadmin-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -114,6 +114,7 @@
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 18px 20px;
+  min-width: 0;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
@@ -150,12 +151,96 @@
   background: var(--bg-elevated);
 }
 
+.superadmin-metric-val-wrap {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .superadmin-metric-val {
-  font-size: 1.65rem;
+  font-size: clamp(1.18rem, 1.75vw, 1.48rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  line-height: 1.25;
   color: var(--text);
+}
+
+.superadmin-metric-val-btn {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: var(--radius-sm);
+  transition: opacity 0.15s ease;
+}
+
+.superadmin-metric-val-btn:hover {
+  opacity: 0.86;
+}
+
+.superadmin-metric-val-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+.superadmin-metric-popover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: max-content;
+  max-width: min(340px, calc(100vw - 40px));
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+}
+
+.superadmin-metric-popover.is-floating {
+  position: fixed;
+  bottom: auto;
+  right: auto;
+}
+
+.superadmin-metric-card:last-child .superadmin-metric-popover {
+  left: auto;
+  right: 0;
+}
+
+.superadmin-metric-popover-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.superadmin-metric-popover-val {
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .superadmin-metric-card,
+  .superadmin-metric-val-btn {
+    transition: none;
+  }
 }
 
 .superadmin-metric-sub {

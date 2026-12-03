@@ -71,6 +71,7 @@ export default function ReceiptPage({ invoiceNumber }: ReceiptPageProps) {
           transaction={transaction}
           items={items}
           storeInfo={transaction.store_settings}
+          isDigital
         />
       ) : null}
     </div>

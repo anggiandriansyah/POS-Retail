@@ -18,6 +18,8 @@ export type StockRequestStatus = 'PENDING' | 'APPROVED' | 'RESTOCKED' | 'REJECTE
 
 export type PaymentMethod = 'cash' | 'qris' | 'transfer';
 
+export type ReceiptTheme = 'thermal_classic' | 'wholesale_tabular' | 'eco_slim';
+
 export interface StoreSettings {
   id?: number;
   store_name: string;
@@ -25,6 +27,8 @@ export interface StoreSettings {
   phone: string;
   footer_note: string;
   receipt_logo_url?: string | null;
+  receipt_theme?: ReceiptTheme;
+  print_cashier_copy?: boolean;
   owner_pin?: string | null;
   midtrans_server_key?: string | null;
   midtrans_client_key?: string | null;
@@ -71,6 +75,7 @@ export interface Product {
   variants?: ProductVariant[];
   units?: ProductUnit[];
   wholesale_tiers?: WholesaleTier[];
+  expiry_date?: string | null;
   is_active?: boolean;
   created_at?: string;
   updated_at?: string;
@@ -350,5 +355,29 @@ export interface AuditLog {
   action: string;
   entity: string;
   details?: string | null;
+  created_at: string;
+}
+
+export interface StockOpnameItem {
+  product_id: string;
+  product_name: string;
+  barcode: string;
+  system_stock: number;
+  physical_stock: number;
+  diff_qty: number;
+  buy_price: number;
+  diff_value: number;
+}
+
+export interface StockOpname {
+  id: string;
+  opname_code: string;
+  counted_by: string;
+  authorized_by: string;
+  total_items: number;
+  total_diff_qty: number;
+  total_diff_value: number;
+  items: StockOpnameItem[];
+  notes?: string | null;
   created_at: string;
 }

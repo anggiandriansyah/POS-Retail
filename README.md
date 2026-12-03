@@ -1,9 +1,9 @@
-# ALPHOS • Smart Retail Operating System (`v1.10.1`)
+# ALPHOS • Smart Retail Operating System (`v1.11.0`)
 > **PT ALPHAGEN ECOSYSTEM**  
 > *Sistem Kasir, Inventaris & Manajemen Retail Pintar Generasi 2.0 B2B Multi-Tenant Ecosystem*
 
-[![Production Status](https://img.shields.io/badge/Production-Live%20v1.10.1-emerald.svg)](https://alphos-smartpos.vercel.app/)
-[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.10.1-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
+[![Production Status](https://img.shields.io/badge/Production-Live%20v1.11.0-emerald.svg)](https://alphos-smartpos.vercel.app/)
+[![DEV Status](https://img.shields.io/badge/DEV-Live%20v1.11.0-blue.svg)](https://alphos-smartpos-dev.vercel.app/)
 [![License](https://img.shields.io/badge/License-Proprietary-purple.svg)](https://alphagen.co.id)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript%205-3178C6.svg)](https://www.typescriptlang.org/)
 [![Framework](https://img.shields.io/badge/Framework-Next.js%2016-black.svg)](https://nextjs.org/)
@@ -15,20 +15,29 @@
 
 | Lingkungan | URL Akses | Branch | Versi Sistem | Status Basis Data (Supabase) |
 |:---|:---|:---:|:---:|:---|
-| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.10.1` | `sbtzajhgchpcdscrwtha` (Singapore) |
-| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.10.1` | `tcbhaiyhtndnqgatysmh` (Singapore) |
+| **Production** | [https://alphos-smartpos.vercel.app/](https://alphos-smartpos.vercel.app/) | `main` | `v1.11.0` | `sbtzajhgchpcdscrwtha` (Singapore) |
+| **Development (DEV)** | [https://alphos-smartpos-dev.vercel.app/](https://alphos-smartpos-dev.vercel.app/) | `develop` | `v1.11.0` | `tcbhaiyhtndnqgatysmh` (Singapore) |
 
 ---
 
-## 📌 Ringkasan Rilis v1.10.1 - Hotfix (Sprint 11)
-Rilis hotfix **`v1.10.1`** menyempurnakan tampilan Splash Screen pada iOS Safari serta pembaruan aset ikon aplikasi Mobile:
+## 📌 Ringkasan Rilis v1.11.0 (Sprint 12)
+Rilis **`v1.11.0`** menghadirkan **10 Epik Retail Intelligence, Hardware Connectivity & Receipt Ecosystem** *(strictly 100% transaksi lunas, tanpa kasbon/hutang)*:
 
-1. **Perbaikan Presisi Splash Screen di iOS Safari / WebKit (`overlays.css`):**
-   * Mengganti tata letak `.alphos-splash-stage` ke `display: flex` serta menetapkan ukuran eksplisit (`112px × 112px`) dan `transform-origin: center center` pada `.alphos-splash-frame` & `.alphos-splash-mark` agar monogram **`A`** tampil tepat di tengah siku *viewfinder* pada iPhone Safari.
-2. **Pembaruan Ikon Aplikasi Mobile (`mobile/assets/` & `mobile/app.json`):**
-   * Memperbarui `icon.png`, `adaptive-icon.png`, dan `splash-icon.png` (`1024×1024 px`) menjadi **background putih (`#FFFFFF`)** dengan **monogram `A` hijau resmi ALPHOS (`#059669`)**.
+1. **ALPHOS Receipt Ecosystem (`thermalPrinter.ts`, `ReceiptContent.tsx`, `StoreSettingsForm.tsx`):**
+   * **Web Bluetooth Thermal 58mm ESC/POS** langsung dari browser Chrome/Android tanpa aplikasi tambahan.
+   * **3 Tema Struk Fisik + Pratinjau Langsung:** *Standar Ritel* (default), *Faktur Grosir*, dan *Hemat Kertas*, lengkap dengan 1 **ISO QR Code terpusat** yang mengarah ke struk digital (`/receipt/[invoice]`).
+   * **Struk Digital Fintech Verified (Konsep 4)** tanpa QR/barcode serta fitur arsip **`Salinan Kasir`** (*Cetak Otomatis Salinan Kasir* & tombol *Cetak Salinan Kasir* ringkas tanpa QR).
+2. **ALPHOS TwinScreen (`/customer-display`) & ALPHOS SpeedDesk (`PosCashier.tsx`):**
+   * Layar pelanggan *real-time* (lokal via `BroadcastChannel` maupun nirkabel lintas perangkat dengan kode pairing 6 digit Supabase Realtime).
+   * Pecahan uang tunai cepat (*Quick Cash Chips*) dan **PIN Screen Lock** kasir.
+3. **Inventaris & Stock Intelligence (`BulkProductImportModal`, `StockOpnamePanel`, `StockIQPanel`):**
+   * Impor produk massal CSV/Excel, **Stock Opname** ber-PIN Owner (`stock_opnames` v2.0.9), **FEFO Expiry Alert** (`expiry_date`), dan **ALPHOS StockIQ** (ABC/Dead-Stock/Auto-Reorder).
+4. **StaffTrust, Financial Report & Software Updates (`StaffTrustPanel`, `FinancialReportSheet`, `SoftwareUpdatesModal`):**
+   * Analitik integritas kasir, Laporan Keuangan & Arus Kas (CSV/Print), serta modal riwayat versi interaktif pada badge `v1.11.0`.
+5. **Polish UI Enterprise:**
+   * Penyelarasan padding hero landing page, presisi tengah logo thermal, serta KPI **B2B Superadmin Hub** dengan *ellipsis* + popover detail nominal yang mengikuti posisi kursor/tap.
 
-> 📘 **Dokumentasi Sprint 11:** [Backlog Sprint 11](docs/SPRINT_11_BACKLOG.md) • [Panduan Pengguna Sprint 11](docs/USER_MANUAL_SPRINT11_v1.10.0.md)
+> 📘 **Dokumentasi Sprint 12:** [Backlog Sprint 12](docs/SPRINT_12_BACKLOG.md) • [Panduan Pengguna Sprint 12](docs/USER_MANUAL_SPRINT12_v1.11.0.md)
 
 ---
 
@@ -36,6 +45,7 @@ Rilis hotfix **`v1.10.1`** menyempurnakan tampilan Splash Screen pada iOS Safari
 
 | Versi | Tag Git | Tanggal Rilis | Fokus Fitur & Deskripsi Perubahan |
 |:---:|:---:|:---:|:---|
+| **v1.11.0** | `v1.11.0` | 03 Des 2026 | **Sprint 12 — Retail Intelligence, Hardware & Receipt Ecosystem:** 10 Epik — Web Bluetooth 58mm ESC/POS, 3 Tema Struk Fisik + Pratinjau Langsung + ISO QR + `Salinan Kasir` + Struk Digital Konsep 4, ALPHOS TwinScreen (`/customer-display`), SpeedDesk & PIN Lock, Bulk Import CSV/Excel, Stock Opname ber-PIN (`v2_0_9`), FEFO Expiry Alert, StockIQ, StaffTrust, Financial Report, Software Updates Modal, serta KPI popover mengikuti kursor di Superadmin Hub. |
 | **v1.10.1 (Hotfix)** | `v1.10.1` | 02 Des 2026 | **Hotfix — iOS Safari Splash Centering & Mobile White/Green Icon:** Perbaikan presisi posisi tengah siku *viewfinder* & monogram `A` di iOS Safari (`overlays.css`), serta pembaruan ikon aplikasi Mobile (`icon.png`, `adaptive-icon.png`, `splash-icon.png`) menjadi background putih (`#FFFFFF`) dengan monogram `A` hijau (`#059669`). |
 | **v1.10.0** | `v1.10.0` | 02 Des 2026 | **Sprint 11 — Enterprise CRM, Splash & Multi-Branch:** Signature Splash Screen Logo `A` (Barcode Laser Reveal) Web/WebView & Mobile (`SafeArea`), Auto-Theme Light/Dark mengikuti OS perangkat, CRM Member & Poin Loyalti *(strictly lunas, tanpa kasbon)*, Promo/Bundling/Kode Voucher, Multi-Outlet & Transfer Stok Antar Cabang (`v2_0_8`), Audit Log Aktivitas, serta User Manual Sprint 11. |
 | **v1.9.0** | `v1.9.0` | 01 Des 2026 | **Sprint 10 — 8-Epik Retail Suite:** Package Feature Gate & Owner PIN 6 digit, Hold/Open Bill & Split Payment, Retur/Void ber-PIN & pemulihan stok, Varian/Multi-Satuan/Grosir Bertingkat, Supplier/PO Kulakan & HPP Rata-Rata Otomatis, Cetak Label Barcode, QRIS Dinamis Kasir (Midtrans Core API - Skema A), Opex & Laba Rugi Bersih (`v2_0_7`), serta User Manual Guide & 14 Live Evidence. |

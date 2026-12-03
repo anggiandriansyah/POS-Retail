@@ -8,6 +8,10 @@ export type GatedFeature =
   | 'product_variants'
   | 'crm_loyalty'
   | 'whatsapp_receipt'
+  | 'bulk_csv_import'
+  | 'expiry_alert'
+  | 'receipt_themes'
+  | 'twinscreen_local'
   | 'split_payment'
   | 'pin_return_void'
   | 'multi_unit_wholesale'
@@ -17,7 +21,12 @@ export type GatedFeature =
   | 'opex_net_profit'
   | 'auto_promo_bundle'
   | 'multi_branch_transfer'
-  | 'audit_log';
+  | 'audit_log'
+  | 'stock_opname'
+  | 'twinscreen_wireless'
+  | 'stock_iq'
+  | 'staff_trust'
+  | 'financial_pdf_report';
 
 const BETA_FEATURES = new Set<GatedFeature>([
   'custom_receipt_logo',
@@ -25,6 +34,10 @@ const BETA_FEATURES = new Set<GatedFeature>([
   'product_variants',
   'crm_loyalty',
   'whatsapp_receipt',
+  'bulk_csv_import',
+  'expiry_alert',
+  'receipt_themes',
+  'twinscreen_local',
 ]);
 
 export function resolveEffectiveTier(profile: Profile | null | undefined): EffectiveTier {
