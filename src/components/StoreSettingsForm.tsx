@@ -3,6 +3,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Bell,
+  Check,
   Image as ImageIcon,
   KeyRound,
   Lock,
@@ -20,9 +21,78 @@ import { useAuth } from '../contexts/useAuth';
 import { DEFAULT_STORE_SETTINGS, useStoreSettings } from '../contexts/useStoreSettings';
 import { useThemeLang } from '../contexts/useThemeLang';
 import { supabase } from '../lib/supabaseClient';
-import { isAdminRole, type FeedbackMessage } from '../types/pos';
+import {
+  isAdminRole,
+  type FeedbackMessage,
+  type ReceiptTheme,
+  type Transaction,
+  type TransactionItem,
+} from '../types/pos';
 import { canUseFeature } from '../utils/packageGate';
 import AlphosLogo from './AlphosLogo';
+import ReceiptContent from './ReceiptContent';
+
+const RECEIPT_THEME_OPTIONS: Array<{
+  id: ReceiptTheme;
+  title: string;
+  tag: string;
+  desc: string;
+}> = [
+  {
+    id: 'thermal_classic',
+    title: 'Standar Ritel',
+    tag: 'Default',
+    desc: 'Format 2-baris presisi, rekap total barang, dan QR E-Receipt di tengah.',
+  },
+  {
+    id: 'wholesale_tabular',
+    title: 'Faktur Grosir',
+    tag: 'Gen Beta+',
+    desc: 'Format tabel kolom padat untuk banyak SKU disertai sorotan Total Hemat.',
+  },
+  {
+    id: 'eco_slim',
+    title: 'Hemat Kertas',
+    tag: 'Gen Beta+',
+    desc: 'Format 1-baris super cepat dengan QR tengah ringkas untuk hemat gulungan.',
+  },
+];
+
+const SAMPLE_PREVIEW_TX: Transaction = {
+  id: 'preview-tx',
+  invoice_number: 'INV-20261203-090400-084',
+  cashier_name: 'Kasir Contoh',
+  payment_method: 'cash',
+  subtotal_amount: 51000,
+  discount_type: 'nominal',
+  discount_value: 2000,
+  discount_amount: 2000,
+  tax_rate: 0,
+  tax_amount: 0,
+  total_amount: 49000,
+  cash_received: 50000,
+  change_amount: 1000,
+  created_at: '2026-12-03T02:04:00Z',
+};
+
+const SAMPLE_PREVIEW_ITEMS: TransactionItem[] = [
+  {
+    id: 'prev-1',
+    product_name: 'Kopi Susu Gula Aren 250ml',
+    price: 18000,
+    qty: 2,
+    subtotal: 34000,
+    discount_amount: 2000,
+  },
+  {
+    id: 'prev-2',
+    product_name: 'Roti Bakar Coklat Keju',
+    price: 15000,
+    qty: 1,
+    subtotal: 15000,
+    discount_amount: 0,
+  },
+];
 
 interface SupabaseErrorLike {
   code?: unknown;
@@ -129,8 +199,11 @@ export default function StoreSettingsForm() {
   const [phone, setPhone] = useState(settings.phone);
   const [footerNote, setFooterNote] = useState(settings.footer_note);
   const [receiptLogoUrl, setReceiptLogoUrl] = useState<string | null>(settings.receipt_logo_url ?? null);
-  const [receiptTheme, setReceiptTheme] = useState(settings.receipt_theme || 'thermal_classic');
+  const [receiptTheme, setReceiptTheme] = useState<ReceiptTheme>(
+    settings.receipt_theme || 'thermal_classic'
+  );
   const [printCashierCopy, setPrintCashierCopy] = useState(Boolean(settings.print_cashier_copy));
+  const [previewMode, setPreviewMode] = useState<'physical' | 'digital'>('physical');
   const [ownerPin, setOwnerPin] = useState(settings.owner_pin || '123456');
   const [midtransServerKey, setMidtransServerKey] = useState(settings.midtrans_server_key || '');
   const [midtransClientKey, setMidtransClientKey] = useState(settings.midtrans_client_key || '');
@@ -562,26 +635,41 @@ export default function StoreSettingsForm() {
                 <span className="badge badge-warning">Tema Tambahan di Gen Beta/Gamma</span>
               )}
             </h3>
-            <div className="form-grid" style={{ marginTop: '8px' }}>
-              <label>
-                Pilih Tema Struk Cetak
-                <select
-                  className="input"
-                  value={receiptTheme}
-                  onChange={(e) =>
-                    setReceiptTheme(
-                      e.target.value as 'thermal_classic' | 'wholesale_tabular' | 'eco_slim'
-                    )
-                  }
-                  disabled={!canChooseReceiptTheme || saving}
-                >
-                  <option value="thermal_classic">Standar Ritel (Default - 2 Baris + QR Tengah)</option>
-                  <option value="wholesale_tabular">Faktur Grosir (Tabel Kolom + Info Hemat)</option>
-                  <option value="eco_slim">Hemat Kertas (1 Baris Cepat + QR Ringkas)</option>
-                </select>
-              </label>
+            <p className="muted-text" style={{ margin: '4px 0 0', fontSize: '0.82rem' }}>
+              Pilih tema struk cetak toko Anda. Contoh hasil cetakan langsung diperbarui di bawah.
+            </p>
+
+            <div className="receipt-theme-grid" role="radiogroup" aria-label="Pilih Tema Struk Cetak">
+              {RECEIPT_THEME_OPTIONS.map((opt) => {
+                const isSelected = receiptTheme === opt.id;
+                const isLocked = !canChooseReceiptTheme && opt.id !== 'thermal_classic';
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={isLocked || saving}
+                    className={`receipt-theme-card ${isSelected ? 'is-active' : ''}`}
+                    onClick={() => setReceiptTheme(opt.id)}
+                  >
+                    <div className="receipt-theme-card-head">
+                      <span className="receipt-theme-card-title">{opt.title}</span>
+                      {isSelected ? (
+                        <span className="pill-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Check size={12} /> Dipilih
+                        </span>
+                      ) : (
+                        <span className="pill-badge">{isLocked ? <Lock size={11} /> : opt.tag}</span>
+                      )}
+                    </div>
+                    <span className="receipt-theme-card-desc">{opt.desc}</span>
+                  </button>
+                );
+              })}
             </div>
-            <label className="settings-toggle-row" style={{ marginTop: '10px' }}>
+
+            <label className="settings-toggle-row" style={{ marginTop: '12px' }}>
               <div>
                 <strong>Cetak Otomatis Salinan Kasir</strong>
                 <span className="muted-text" style={{ display: 'block', fontSize: '0.8rem' }}>
@@ -595,6 +683,69 @@ export default function StoreSettingsForm() {
                 disabled={saving}
               />
             </label>
+
+            <div className="receipt-theme-preview-shell">
+              <div className="receipt-preview-header">
+                <div>
+                  <strong style={{ fontSize: '0.86rem' }}>Pratinjau Langsung Hasil Struk</strong>
+                  <span className="muted-text" style={{ display: 'block', fontSize: '0.76rem' }}>
+                    {previewMode === 'physical'
+                      ? 'Tampilan cetakan fisik sesuai tema & profil toko Anda saat ini.'
+                      : 'Tampilan E-Receipt Digital saat pelanggan men-scan QR pada struk fisik.'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${previewMode === 'physical' ? 'btn-primary' : 'btn-outline'}`}
+                    onClick={() => setPreviewMode('physical')}
+                  >
+                    Struk Fisik
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${previewMode === 'digital' ? 'btn-primary' : 'btn-outline'}`}
+                    onClick={() => setPreviewMode('digital')}
+                  >
+                    Struk Digital (Hasil Scan)
+                  </button>
+                </div>
+              </div>
+
+              <div className="receipt-preview-stage">
+                <ReceiptContent
+                  transaction={SAMPLE_PREVIEW_TX}
+                  items={SAMPLE_PREVIEW_ITEMS}
+                  storeInfo={{
+                    store_name: storeName || settings.store_name,
+                    address: address || settings.address,
+                    phone: phone || settings.phone,
+                    footer_note: footerNote || settings.footer_note,
+                    receipt_logo_url: receiptLogoUrl,
+                    receipt_theme: receiptTheme,
+                  }}
+                  isFreePlan={isFreePlan}
+                  isDigital={previewMode === 'digital'}
+                  themeOverride={receiptTheme}
+                />
+                {previewMode === 'physical' && printCashierCopy && (
+                  <ReceiptContent
+                    transaction={SAMPLE_PREVIEW_TX}
+                    items={SAMPLE_PREVIEW_ITEMS}
+                    storeInfo={{
+                      store_name: storeName || settings.store_name,
+                      address: address || settings.address,
+                      phone: phone || settings.phone,
+                      footer_note: footerNote || settings.footer_note,
+                      receipt_logo_url: receiptLogoUrl,
+                      receipt_theme: receiptTheme,
+                    }}
+                    isFreePlan={isFreePlan}
+                    isCashierCopy
+                  />
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="settings-tax-section" style={{ borderTop: '1px solid var(--border)', paddingTop: '1.25rem' }}>
