@@ -199,13 +199,14 @@ export default function PosCashier({
 
   async function handleHoldCurrentBill() {
     if (cart.length === 0 || !canHoldBill) return;
-    const label = `Antrean #${heldBills.length + 1} (${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})`;
+    const now = new Date();
+    const label = `Antrean #${heldBills.length + 1} (${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})`;
     const newHeld = {
-      id: `hold-${Date.now()}`,
+      id: `hold-${now.getTime()}`,
       bill_name: label,
       items: cart,
       subtotal: pricing.totalAmount,
-      created_at: new Date().toISOString(),
+      created_at: now.toISOString(),
     };
     if (supabase) {
       const { data } = await supabase
@@ -301,23 +302,19 @@ export default function PosCashier({
 
   const applyTax = applyTaxOverride ?? Boolean(settings.tax_enabled);
 
-  const pricing = useMemo(
-    () =>
-      calculateOrderPricing({
-        items: cart.map((item) => ({
-          sell_price: item.sell_price,
-          qty: item.qty,
-          discount_type: item.discount_type || 'nominal',
-          discount_value: item.discount_value || 0,
-        })),
-        discountType: orderDiscountType,
-        discountValue: Number(orderDiscountValue) || 0,
-        taxEnabled: Boolean(settings.tax_enabled),
-        taxRate: Number(settings.tax_rate) || 0,
-        applyTax,
-      }),
-    [cart, orderDiscountType, orderDiscountValue, settings.tax_enabled, settings.tax_rate, applyTax]
-  );
+  const pricing = calculateOrderPricing({
+    items: cart.map((item) => ({
+      sell_price: item.sell_price,
+      qty: item.qty,
+      discount_type: item.discount_type || 'nominal',
+      discount_value: item.discount_value || 0,
+    })),
+    discountType: orderDiscountType,
+    discountValue: Number(orderDiscountValue) || 0,
+    taxEnabled: Boolean(settings.tax_enabled),
+    taxRate: Number(settings.tax_rate) || 0,
+    applyTax,
+  });
 
   const totalAmount = pricing.totalAmount;
 
